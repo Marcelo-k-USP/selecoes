@@ -5,6 +5,7 @@ $(document).ready(function() {
   $('input[id^="input_arquivo_"]').change(function() {
 
     let arquivos_validos = true;
+    let tamanho_total = 0;
     $.each($(this).prop('files'), (index, file) => {
       if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith('.pdf')) {
         window.alert("Apenas arquivos PDF são permitidos.");
@@ -12,9 +13,21 @@ $(document).ready(function() {
         arquivos_validos = false;
         return false;    // interrompe o loop $.each
       }
+      if (file.size > max_upload_size * 1024) {
+        window.alert("O arquivo " + file.name + " excede o tamanho máximo permitido de " + max_upload_size + " Kb.");
+        $(this).val('');
+        arquivos_validos = false;
+        return false;    // interrompe o loop $.each
+      }
+      tamanho_total += file.size;
     });
     if (!arquivos_validos)
       return false;    // aborta a função inteira, impedindo a execução do submete_form abaixo
+    if (tamanho_total > max_upload_size * 1024) {
+      window.alert("O tamanho total dos arquivos excede o tamanho máximo permitido de " + max_upload_size + " Kb.");
+      $(this).val('');
+      return false;    // aborta a função inteira, impedindo a execução do submete_form abaixo
+    }
 
     var i_tipoarquivo = $(this).attr('id').split('_')[2];
     submete_form('arquivos', 'post', i_tipoarquivo);
