@@ -80,6 +80,11 @@ class ArquivoController extends Controller
         $classe_nome = fixJson($request->classe_nome);
         $classe_nome_plural = ClasseUtils::obterClasseNomePlural($classe_nome);
         $classe = ClasseUtils::obterClasse($classe_nome);
+        if (!$classe) {
+            $request->session()->flash('alert-danger', 'Não foi possível enviar o(s) arquivo(s)<br />' .
+                'Verifique se o tamanho total dele(s) não excede o tamanho máximo permitido');
+            return redirect()->back();
+        }
         $objeto = $classe::find($request->objeto_id);
         $classe_nome_plural_acentuado = ClasseUtils::obterClasseNomePluralAcentuado($classe_nome);
         $classe_nome_abreviada = ClasseUtils::obterClasseNomeAbreviada($classe_nome);
