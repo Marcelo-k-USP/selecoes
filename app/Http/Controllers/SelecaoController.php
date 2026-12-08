@@ -131,14 +131,14 @@ class SelecaoController extends Controller
             $selecao->estado = Selecao::where('id', $selecao->id)->value('estado');
 
             $classes_nome = [];
-            if (!$selecao->fazInscricoes()) {
-                $selecao->template_inscricoes = '{}';
+            if ($selecao->fazInscricoes())
                 $classes_nome[] = 'Inscrições';
-            }
-            if (!$selecao->fazMatriculas()) {
-                $selecao->template_matriculas = '{}';
+            else
+                $selecao->template_inscricoes = '{}';
+            if ($selecao->fazMatriculas())
                 $classes_nome[] = 'Matrículas';
-            }
+            else
+                $selecao->template_matriculas = '{}';
 
             // obtém a última seleção desse programa/aluno especial
             $ultimaSelecao = null;
