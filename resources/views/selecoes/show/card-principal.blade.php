@@ -135,7 +135,7 @@
         updateCampoFluxoContinuo();
         updateCamposDataHora();
         updateCamposEmail();
-        updateCamposBoleto();
+        updateCamposCobranca();
         updateIndicativosObrigatoriedade();
       });
 
@@ -149,13 +149,13 @@
       $('#tem_taxa').on('click', function () {
         updateCampoFluxoContinuo();
         updateCamposDataHora();
-        updateCamposBoleto();
+        updateCamposCobranca();
         updateIndicativosObrigatoriedade();
       });
 
       $('#fluxo_continuo').on('click', function () {
         updateCamposDataHora();
-        updateCamposBoleto();
+        updateCamposCobranca();
         updateIndicativosObrigatoriedade();
       });
 
@@ -257,19 +257,17 @@
       }
     }
 
-    function updateCamposBoleto() {
+    function updateCamposCobranca() {
       if (!$('#tem_taxa').prop('checked')) {
-        // oculta os campos de boleto
+        // oculta os campos de cobrança
         $('#boleto_data_vencimento').val('');
         $('#boleto_data_vencimento').parents('div').eq(1).hide();
         $('#boleto_offset_vencimento').val('');
         $('#boleto_offset_vencimento').parents('div').eq(1).hide();
-        $('#boleto_valor').val('');
-        $('#boleto_valor').parents('div').eq(1).hide();
-        $('#boleto_texto').val('');
-        $('#boleto_texto').parents('div').eq(1).hide();
+        $('#cobranca_valor').val('');
+        $('#cobranca_valor').parents('div').eq(1).hide();
       } else {
-        // exibe os campos de boleto
+        // exibe os campos de cobrança
         if ($('#fluxo_continuo').prop('checked')) {
           $('#boleto_data_vencimento').val('');
           $('#boleto_data_vencimento').parents('div').eq(1).hide();
@@ -279,8 +277,7 @@
           $('#boleto_offset_vencimento').val('');
           $('#boleto_offset_vencimento').parents('div').eq(1).hide();
         }
-        $('#boleto_valor').parents('div').eq(1).show();
-        $('#boleto_texto').parents('div').eq(1).show();
+        $('#cobranca_valor').parents('div').eq(1).show();
       }
 
       // reposiciona o campo de data de vencimento do boleto, conforme for o caso
@@ -333,12 +330,12 @@
       fluxo_continuo = $('#fluxo_continuo').prop('checked');
 
       // determina matricula_datas_required
-      boleto_atrelado_matricula = (!faz_inscricoes && faz_matriculas);
+      cobranca_atrelada_matricula = (!faz_inscricoes && faz_matriculas);
       preencheu_algum_campo_de_matricula = $('#matriculas_data_inicio').val() !== '' ||
                                            !['', '00', '00:00'].includes($('#matriculas_hora_inicio').val()) ||
                                            $('#matriculas_data_fim').val() !== '' ||
                                            !['', '00', '00:00'].includes($('#matriculas_hora_fim').val()) ||
-                                           (($('#boleto_data_vencimento').val() !== '') && boleto_atrelado_matricula);
+                                           (($('#boleto_data_vencimento').val() !== '') && cobranca_atrelada_matricula);
       matricula_datas_required = ((fluxo_continuo && faz_matriculas) ||
                                   preencheu_algum_campo_de_matricula);
 

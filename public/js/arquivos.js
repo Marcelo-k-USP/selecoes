@@ -79,18 +79,23 @@ function excluir_arquivo(arquivo_id, arquivo_nome) {
     submete_form('arquivos/' + arquivo_id, 'delete');
 }
 
-function gerar_boletos(objeto_id) {
-  submete_form(classe_nome_plural + '/geraboletos/' + objeto_id, 'post');
+function gerar_cobrancas(objeto_id, forma_pagamento) {
+  submete_form(classe_nome_plural + '/geracobrancas/' + objeto_id, 'post', null, { forma_pagamento: forma_pagamento });
 }
 
-function enviar_boleto(objeto_id, arquivo_id) {
-  submete_form(classe_nome_plural + '/' + objeto_id + '/enviaboleto/' + arquivo_id, 'post');
+function enviar_cobranca(objeto_id, arquivo_id) {
+  submete_form(classe_nome_plural + '/' + objeto_id + '/enviacobranca/' + arquivo_id, 'post');
 }
 
-function submete_form(acao, metodo, i_tipoarquivo) {
+function submete_form(acao, metodo, i_tipoarquivo, campos) {
   $('#tipoarquivo').val($('#tipoarquivo_' + i_tipoarquivo).val());
   $('#modal_processando').modal('show');
   $('#form_arquivos').attr({ action: acao });
-  $('<input>').attr({ type: 'hidden', name: '_method', value: metodo }).appendTo('#form_arquivos');
+  $('#form_arquivos .campo-dinamico').remove();    // limpa rastros de submissões anteriores
+  $('<input>').attr({ type: 'hidden', name: '_method', value: metodo, class: 'campo-dinamico' }).appendTo('#form_arquivos');    // altera o método do formulário
+  if (campos)
+    $.each(campos, function(nome, valor) {
+      $('<input>').attr({ type: 'hidden', name: nome, value: valor, class: 'campo-dinamico' }).appendTo('#form_arquivos');    // cria campos ocultos (até o momento, apenas o campo forma_pagamento é enviado no parâmetro "campos" deste método)
+    });
   $('#form_arquivos').submit();
 }

@@ -141,13 +141,13 @@ class MatriculaPolicy
     }
 
     /**
-     * Determine whether the user can gerar boleto(s).
+     * Determine whether the user can gerar cobrança(s).
      *
      * @param  \App\Models\User       $user
      * @param  \App\Models\Matricula  $matricula
      * @return mixed
      */
-    public function geraBoletos(User $user, Matricula $matricula)
+    public function geraCobrancas(User $user, Matricula $matricula)
     {
         if (Gate::allows('perfiladmin'))
             return true;
@@ -160,14 +160,14 @@ class MatriculaPolicy
     }
 
     /**
-     * Determine whether the user can enviar um boleto.
+     * Determine whether the user can enviar uma cobrança.
      *
      * @param  \App\Models\User       $user
      * @param  \App\Models\Matricula  $matricula
      * @param  \App\Models\Arquivo    $arquivo
      * @return mixed
      */
-    public function enviaBoleto(User $user, Matricula $matricula, Arquivo $arquivo)
+    public function enviaCobranca(User $user, Matricula $matricula, Arquivo $arquivo)
     {
         if (Gate::allows('perfiladmin'))
             return true;

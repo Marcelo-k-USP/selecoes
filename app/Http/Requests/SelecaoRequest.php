@@ -50,8 +50,7 @@ class SelecaoRequest extends FormRequest
             'matriculas_hora_fim' => ['required_if:_matricula_datas_required_marker,1'],
             'boleto_data_vencimento' => ['required_if:_boleto_data_vencimento_required_marker,1'],
             'boleto_offset_vencimento' => ['required_if:_boleto_offset_vencimento_required_marker,1'],
-            'boleto_valor' => ['required_if:tem_taxa,on', 'numeric'],
-            'boleto_texto' => ['max:255'],
+            'cobranca_valor' => ['required_if:tem_taxa,on', 'numeric'],
             'email_inscricaoaprovacao_texto' => ['max:255'],
             'email_inscricaorejeicao_texto' => ['max:255'],
             'email_matriculaaprovacao_texto' => ['max:255'],
@@ -82,9 +81,8 @@ class SelecaoRequest extends FormRequest
             'matriculas_hora_fim.required_if' => 'A hora de fim das matrículas é obrigatória!',
             'boleto_data_vencimento.required_if' => 'A data de vencimento do boleto é obrigatória!',
             'boleto_offset_vencimento.required_if' => 'A quantidade de dias úteis para pagamento do boleto é obrigatória!',
-            'boleto_valor.required_if' => 'O valor do boleto é obrigatório!',
-            'boleto_valor.numeric' => 'O valor do boleto é inválido!',
-            'boleto_texto.max' => 'As eventuais informações adicionais no boleto não podem exceder 255 caracteres!',
+            'cobranca_valor.required_if' => 'O valor da cobrança é obrigatório!',
+            'cobranca_valor.numeric' => 'O valor da cobrança é inválido!',
             'email_inscricaoaprovacao_texto.max' => 'As eventuais informações adicionais no e-mail de aprovação da inscrição não podem exceder 255 caracteres!',
             'email_inscricaorejeicao_texto.max' => 'As eventuais informações adicionais no e-mail de rejeição da inscrição não podem exceder 255 caracteres!',
             'email_matriculaaprovacao_texto.max' => 'As eventuais informações adicionais no e-mail de aprovação da matrícula não podem exceder 255 caracteres!',
@@ -98,12 +96,12 @@ class SelecaoRequest extends FormRequest
         $fluxo_continuo = ($this->input('fluxo_continuo') === 'on');
 
         // determina $matricula_datas_required
-        $boleto_atrelado_matricula = !$selecao_temporaria->fazInscricoes() && $selecao_temporaria->fazMatriculas();
+        $cobranca_atrelada_matricula = !$selecao_temporaria->fazInscricoes() && $selecao_temporaria->fazMatriculas();
         $preencheu_algum_campo_de_matricula = $this->filled('matriculas_data_inicio') ||
                                               !in_array($this->input('matriculas_hora_inicio'), ['', '00', '00:00']) ||
                                               $this->filled('matriculas_data_fim') ||
                                               !in_array($this->input('matriculas_hora_fim'), ['', '00', '00:00']) ||
-                                              ($this->filled('boleto_data_vencimento') && $boleto_atrelado_matricula);
+                                              ($this->filled('boleto_data_vencimento') && $cobranca_atrelada_matricula);
         $matricula_datas_required = (($fluxo_continuo && $selecao_temporaria->fazMatriculas()) ||
                                      $preencheu_algum_campo_de_matricula) ? 1 : 0;
 
@@ -120,7 +118,7 @@ class SelecaoRequest extends FormRequest
             '_solicitacaoisencaotaxa_datas_required_marker' => $tem_taxa ? 1 : 0,
             '_inscricao_datas_required_marker' => $selecao_temporaria->fazInscricoes() ? 1 : 0,
             '_matricula_datas_required_marker' => $matricula_datas_required,
-            'boleto_valor' => str_replace(',', '.', (string) $this->boleto_valor),
+            'cobranca_valor' => str_replace(',', '.', (string) $this->cobranca_valor),
             '_boleto_data_vencimento_required_marker' => $boleto_data_vencimento_required,
             '_boleto_offset_vencimento_required_marker' => $tem_taxa && $fluxo_continuo ? 1 : 0,
         ]);

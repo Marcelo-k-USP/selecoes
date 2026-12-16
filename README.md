@@ -25,7 +25,7 @@ O estado da seleção também é modificado quando o gerente sobe ou remove os d
 Ao cadastrar uma nova seleção, conforme for configurado nos vínculos, categorias e programas, o gerente deve informar a quais combinações de níveis com linhas de pesquisa/temas ela está atrelada, ou a quais disciplinas ela está atrelada.
 Ao cadastrar uma nova seleção com cobrança de taxa, todos os motivos de isenção de taxa são automaticamente associados à ela; cabe ao gerente verificar se é isso mesmo o desejado para a nova seleção.
 
-A seleção pode ser normal ou de "fluxo contínuo". No caso normal, a data de vencimento do boleto é cadastrada na própria seleção; no caso de fluxo contínuo, os períodos dos fluxos disponíveis para o processo coincidem, e a data de vencimento do boleto é calculada somando-se uma determinada quantidade de dias úteis (quantidade essa cadastrada na seleção) acrescidos à data de envio da inscrição ou matrícula.
+A seleção pode ser normal ou de "fluxo contínuo". No caso normal, no caso de cobrança por boleto, sua data de vencimento é cadastrada na própria seleção; no caso de fluxo contínuo, os períodos dos fluxos disponíveis para o processo coincidem, e no caso de cobrança por boleto, sua data de vencimento é calculada somando-se uma determinada quantidade de dias úteis (quantidade essa cadastrada na seleção) acrescidos à data de envio da inscrição ou matrícula. No caso de cobrança por pix, o vencimento é automaticamente criado para 24 horas após a criação da cobrança.
 
 Ao cadastrar uma seleção que possua o fluxo de matrículas e não seja de "fluxo contínuo", o gerente pode optar por não definir imediatamente as datas desse período, deixando para definí-las no futuro. Posteriormente, ao informar essas datas, o sistema exige o preenchimento integral do bloco (início e fim do período e data de vencimento do boleto, caso haja taxa e ela for para matrícula).
 
@@ -63,15 +63,16 @@ Para as disciplinas, os acessos são abertos: qualquer gerente pode acessar disc
 
 Cada seleção contém informativos (edital, etc.), que são documentos que o candidato pode consultar.
 Além disso, em cada seleção o gerente também define quais documentos o candidato pode (ou deve) subir quando da solicitação de isenção de taxa, inscrição e matrícula.
-O tipo de documento de boletos não é removível nem renomeável. O candidato não sobe documento desse tipo, pois ele é gerado quando do envio ou aprovação da inscrição ou matrícula, dependendo de como o sistema está configurado.
+Cada seleção oferece todos os tipos de cobranças disponíveis (até o momento, boleto e pix).
+Os tipos de documento relativos a cobranças (boleto e pix) não são removíveis nem renomeáveis. O candidato não sobe documento desses tipos, pois eles são gerados quando do envio ou aprovação da inscrição ou matrícula, dependendo de como o sistema está configurado.
 Inscrições e matrículas para programas para pós-graduação podem ser de três níveis diferentes (mestrado, doutorado ou doutorado direto) e os tipos de documento dessas inscrições podem variar conforme o nível e o programa. Tipos de documento com diferenciação por níveis e programas é algo que só faz sentido nas inscrições e matrículas. Para que um tipo de documento apareça na solicitação de isenção de taxa, inscrição ou matrícula, devemos cadastrá-lo na relação de Tipos de Documento; devemos também cadastrar suas relações com vínculos e com combinações de nível com tipo de programa; por fim, devemos cadastrá-lo também na seleção em questão (como tipo de documento para solicitação de isenção de taxa, inscrição ou matrícula).
 
 Para completar a solicitação de isenção de taxa, inscrição ou matrícula, o candidato deve clicar em Enviar Solicitação, Enviar Inscrição ou Enviar Matrícula.
-No caso de inscrição ou matrícula, se houver cobrança de taxa para a seleção em questão, é gerado um boleto e enviado por e-mail para o candidato pagar essa taxa. A geração e envio do boleto ocorre no envio ou aprovação da inscrição/matrícula, conforme o sistema estiver configurado.
-No caso de aluno especial para pós-graduação, é gerado um boleto para cada disciplina na qual ele se inscreveu, e enviado para o candidato um único e-mail com todos esses boletos anexados.
-Algumas informações necessárias para a geração de boletos se encontram na tabela de vínculos, que é editável pelos admins em tela.
-Quando o sistema está configurado para gerar e enviar boleto no momento do envio da inscrição ou matrícula, caso um candidato reenvie sua inscrição ou matrícula, e ela seja para uma seleção de categoria aluno especial para pós-graduação, e as disciplinas para as quais ele está se inscrevendo ou matriculando tenham sido alteradas em relação ao envio anterior, o sistema irá gerar e enviar boletos para as novas disciplinas, além de marcar como boletos referentes a disciplinas removidas aqueles boletos que haviam sido gerados anteriormente e cujas disciplinas o candidato removeu nesse reenvio da inscrição ou matrícula.
-Quando o processo seletivo permite os fluxos tanto de inscrição quanto de matrícula, o sistema gera e envia boletos somente no fluxo de inscrição, não o fazendo no fluxo de matrícula.
+No caso de inscrição ou matrícula, se houver cobrança de taxa para a seleção em questão, é gerada uma cobrança e enviada por e-mail para o candidato pagar essa taxa. A geração e envio da cobrança ocorre no envio ou aprovação da inscrição/matrícula, conforme o sistema estiver configurado.
+No caso de aluno especial para pós-graduação, é gerada uma cobrança para cada disciplina na qual ele se inscreveu, e enviada para o candidato um único e-mail com todos essas cobranças anexadas.
+Algumas informações necessárias para a geração de cobranças se encontram na tabela de vínculos, que é editável pelos admins em tela.
+Quando o sistema está configurado para gerar e enviar cobrança no momento do envio da inscrição ou matrícula, caso um candidato reenvie sua inscrição ou matrícula, e ela seja para uma seleção de categoria aluno especial para pós-graduação, e as disciplinas para as quais ele está se inscrevendo ou matriculando tenham sido alteradas em relação ao envio anterior, o sistema irá gerar e enviar cobranças para as novas disciplinas, além de marcar como cobranças referentes a disciplinas removidas aquelas cobranças que haviam sido geradas anteriormente e cujas disciplinas o candidato removeu nesse reenvio da inscrição ou matrícula.
+Quando o processo seletivo permite os fluxos tanto de inscrição quanto de matrícula, o sistema gera e envia cobranças somente no fluxo de inscrição, não o fazendo no fluxo de matrícula.
 
 A lei 14.534/2023 estabeleceu que estrangeiros devem possuir CPF para cursar pós-graduação. Com base nisso, passamos a utilizar o CPF como identificador único de pessoas nas situações em que precisamos identificar a mesma pessoa tendo realizado ações em momentos diferentes. Antes nos baseávamos no usuário autor, o que poderia levar a erros caso um usuário solicitasse isenção de taxa, efetuasse inscrição ou matrícula para outro candidato.
 
@@ -85,16 +86,16 @@ A lei 14.534/2023 estabeleceu que estrangeiros devem possuir CPF para cursar pó
 6) ainda quando um candidato envia sua solicitação de isenção de taxa, o sistema também envia um e-mail para o setor responsável avisando sobre a solicitação de isenção de taxa;
 7) quando um gerente aprova/rejeita uma solicitação de isenção de taxa, o sistema envia um e-mail para o candidato avisando a respeito da aprovação/rejeição;
 8) quando um candidato inicia sua inscrição ou matrícula (clicando em "Prosseguir" mas ainda não em "Enviar Inscrição" ou "Enviar "Matrícula"), o sistema lhe envia um e-mail avisando sobre a necessidade de subir os documentos obrigatórios e de enviar a inscrição ou matrícula;
-9) quando um candidato envia sua inscrição ou matrícula, o sistema lhe envia um e-mail informando do sucesso e, se o sistema estiver configurado para enviar boleto no envio da inscrição/matrícula, o sistema anexa nesse e-mail o(s) boleto(s) a ser(em) pago(s);
+9) quando um candidato envia sua inscrição ou matrícula, o sistema lhe envia um e-mail informando do sucesso e, se o sistema estiver configurado para enviar cobrança no envio da inscrição/matrícula, o sistema anexa nesse e-mail a(s) cobrança(s) a ser(em) paga(s);
 10) ainda quando um candidato a aluno regular para pós-graduação ou a vínculo sem categoria envia sua inscrição (não matrícula!), o sistema também envia um e-mail para a secretaria do programa avisando sobre a inscrição;
 11) ainda quando um candidato a aluno regular para pós-graduação ou a vínculo sem categoria envia sua inscrição (não matrícula!), o sistema também envia um e-mail para cada coordenador do programa avisando sobre a inscrição;
 12) ainda quando um candidato a aluno especial para pós-graduação envia sua inscrição (não matrícula!), o sistema também envia um e-mail para cada pessoa do setor responsável avisando sobre a inscrição;
 13) ainda quando um candidato envia sua matrícula (não inscrição!), o sistema também envia um e-mail para cada pessoa do setor responsável avisando sobre a matrícula;
-14) quando um candidato reenvia sua inscrição ou matrícula alterando as disciplinas para as quais se inscreveu ou matriculou, o sistema lhe envia um e-mail informando do sucesso e, se o sistema estiver configurado para enviar boleto no envio da inscrição/matrícula, o sistema anexa nesse e-mail o(s) boleto(s) da(s) nova(s) disciplina(s);
-15) quando um gerente clica em enviar um boleto de uma inscrição ou matrícula, o sistema envia um e-mail para o candidato enviando o boleto (isso é interessante para o caso de eventualmente o envio do boleto ter falhado quando o candidato enviou sua inscrição ou matrícula);
+14) quando um candidato reenvia sua inscrição ou matrícula alterando as disciplinas para as quais se inscreveu ou matriculou, o sistema lhe envia um e-mail informando do sucesso e, se o sistema estiver configurado para enviar cobrança no envio da inscrição/matrícula, o sistema anexa nesse e-mail a(s) cobrança(s) da(s) nova(s) disciplina(s);
+15) quando um gerente clica em enviar uma cobrança de uma inscrição ou matrícula, o sistema envia um e-mail para o candidato enviando a cobrança (isso é interessante para o caso de eventualmente o envio da cobrança ter falhado quando o candidato enviou sua inscrição ou matrícula);
 16) quando um gerente pré-aprova uma inscrição ou matrícula, o sistema envia um e-mail para o candidato avisando a respeito da pré-aprovação;
 17) quando um gerente pré-reprova uma inscrição ou matrícula, o sistema envia um e-mail para o candidato avisando a respeito da pré-rejeição;
-18) quando um gerente aprova uma inscrição ou matrícula, o sistema envia um e-mail para o candidato avisando a respeito da aprovação e, quando o sistema está configurado para enviar boleto na aprovação da inscrição/matrícula, esse e-mail para o candidato vai com o(s) boleto(s) a ser(em) pago(s);
+18) quando um gerente aprova uma inscrição ou matrícula, o sistema envia um e-mail para o candidato avisando a respeito da aprovação e, quando o sistema está configurado para enviar cobrança na aprovação da inscrição/matrícula, esse e-mail para o candidato vai com a(s) cobrança(s) a ser(em) paga(s);
 19) quando um gerente rejeita uma inscrição ou matrícula, o sistema envia um e-mail para o candidato avisando a respeito da rejeição; 
 20) quando um gerente sobe um documento dos tipos "Errata" ou "Resultado" em uma seleção, o sistema envia e-mails para cada candidato avisando a respeito desses novos informativos;
 21) uma semana após um candidato ter iniciado uma solicitação de isenção de taxa mas não tê-la concluído, no caso de seleção com fluxo contínuo, o sistema lhe envia e-mail lembrando-o de concluir o processo;
@@ -110,7 +111,7 @@ Desta forma, podemos ter um histórico de todos os e-mails enviados pelo sistema
 A avaliação de inscrições e matrículas ocorre em duas etapas (pré-avaliação e avaliação) pois a secretaria do programa ou o setor responsável é capaz de avaliar informações como endereço, documentos, etc., ao passo que somente o docente é capaz de avaliar documentos submetidos como projeto de pesquisa. Dessa forma, as inscrições e matrículas precisam primeiro entrar em pré-avaliação, depois serem pré-aprovadas, depois entrarem em avaliação e depois serem aprovadas. Fica a critério da secretaria do programa ou do setor responsável e dos docentes como eles cumprirão essas duas etapas. A princípio, a primeira etapa pode ficar a cargo da secretaria do programa ou do setor responsável, ao passo que a segunda etapa ficaria a cargo do docente, mas não há nada no sistema que obrigue a isso, permitindo flexibilidade por parte dos avaliadores.
 
 A seguir, apresentamos os fluxos do sistema.
-Os fluxos são, grosso modo, o conjunto de operações efetuadas pelo sistema, compreendendo envios de e-mails, geração de boletos, alteração nos estados. São três: fluxo de solicitação de isenção de taxa, fluxo de inscrição e fluxo de matrícula.
+Os fluxos são, grosso modo, o conjunto de operações efetuadas pelo sistema, compreendendo envios de e-mails, geração de cobranças, alteração nos estados. São três: fluxo de solicitação de isenção de taxa, fluxo de inscrição e fluxo de matrícula.
 Praticamente para tudo que o sistema deve realizar, ele se baseia em qual é o fluxo, exceto para trabalhar com "módulos" adicionais como linhas de pesquisa/temas, disciplinas ou orientadores. Nesses casos, o sistema verifica as configurações gravadas no vínculo, na categoria e no programa.
 
 # Fluxo 1: solicitação de isenção de taxa
@@ -125,25 +126,25 @@ Praticamente para tudo que o sistema deve realizar, ele se baseia em qual é o f
 # Fluxo 2: inscrição
 
 1) o candidato envia a inscrição;
-2) um e-mail é enviado ao candidato reconhecendo o envio da inscrição e, caso o sistema esteja configurado para enviar boleto no envio da inscrição, ele recebe junto o(s) eventual(is) boleto(s) da taxa de inscrição a pagar;
+2) um e-mail é enviado ao candidato reconhecendo o envio da inscrição e, caso o sistema esteja configurado para enviar cobrança no envio da inscrição, ele recebe junto a(s) eventual(is) cobrança(s) da taxa de inscrição a pagar;
 3) no caso de aluno regular para pós-graduação ou a vínculo sem categoria, um e-mail é enviado à secretaria do programa e aos coordenadores(as) do programa para pré-avaliar a inscrição;
 4) no caso de aluno especial para pós-graduação, um e-mail é enviado ao setor responsável para pré-avaliar a inscrição;
 5) a secretaria do programa, os(as) coordenadores(as) do programa ou o setor responsável colocam a inscrição em pré-avaliação e depois a pré-aprovam ou pré-rejeitam;
 6) em caso de pré-aprovação, um e-mail é enviado ao candidato compartilhando o endereço no site da unidade para acompanhamento do processo pelos candidatos;
 7) em caso de pré-rejeição, um e-mail é enviado ao candidato avisando-o da pré-rejeição;
 8) a secretaria do programa, os(as) coordenadores(as) do programa ou o setor responsável colocam a inscrição em avaliação e depois a aprovam ou rejeitam;
-9) um e-mail é enviado ao candidato avisando da aprovação ou rejeição da inscrição e, caso seja aprovação, e caso o sistema esteja configurado para enviar boleto na aprovação da inscrição, ele recebe junto o(s) eventual(is) boleto(s) da taxa de inscrição a pagar.
+9) um e-mail é enviado ao candidato avisando da aprovação ou rejeição da inscrição e, caso seja aprovação, e caso o sistema esteja configurado para enviar cobrança na aprovação da inscrição, ele recebe junto a(s) eventual(is) cobrança(s) da taxa de inscrição a pagar.
 
 # Fluxo 3: matrícula
 
 1) o candidato envia a matrícula;
-2) um e-mail é enviado ao candidato reconhecendo o envio da matrícula e, caso o sistema esteja configurado para enviar boleto no envio da matrícula, ele recebe junto o(s) eventual(is) boleto(s) da taxa de matrícula a pagar;
+2) um e-mail é enviado ao candidato reconhecendo o envio da matrícula e, caso o sistema esteja configurado para enviar cobrança no envio da matrícula, ele recebe junto a(s) eventual(is) cobrança(s) da taxa de matrícula a pagar;
 3) um e-mail é enviado ao setor responsável para pré-avaliar a matrícula;
 4) o setor responsável coloca a matrícula em pré-avaliação e depois a pré-aprova ou pré-rejeita;
 5) em caso de pré-aprovação, um e-mail é enviado ao candidato compartilhando o endereço no site da unidade para acompanhamento do processo pelos candidatos;
 6) em caso de pré-rejeição, um e-mail é enviado ao candidato avisando-o da pré-rejeição;
 7) o setor responsável coloca a matrícula em avaliação e depois a aprova ou rejeita;
-8) um e-mail é enviado ao candidato avisando da aprovação ou rejeição da matrícula e, caso seja aprovação, e caso o sistema esteja configurado para enviar boleto na aprovação da matrícula, ele recebe junto o(s) eventual(is) boleto(s) da taxa de matrícula a pagar.
+8) um e-mail é enviado ao candidato avisando da aprovação ou rejeição da matrícula e, caso seja aprovação, e caso o sistema esteja configurado para enviar cobrança na aprovação da matrícula, ele recebe junto a(s) eventual(is) cobrança(s) da taxa de matrícula a pagar.
 
 ## Changelog
 
@@ -154,7 +155,7 @@ Veja o [histórico de atualizações](docs/changelog.md).
 Este sistema foi projetado para rodar em servidores linux (Ubuntu e Debian).
 
 -   Laravel 12
--   PHP 8.3
+-   PHP 8.4
 -   Apache ou Nginx
 -   Banco de dados local (MariaDB mas pode ser qualquer um suportado pelo Laravel)
 -   Git
@@ -379,7 +380,7 @@ Foram utilizados vários recursos do laravel que podem não ser muito trivial pa
 
 -   As jobs agendadas e os e-mails a enviar são colocados em filas; para isso, precisamos utilizar em produção o supervisor e em desenvolvimento o comando php artisan queue:listen; no arquivo .env configuramos QUEUE_CONNECTION=database para que todas as jobs agendadas sejam gravados na tabela jobs do banco de dados; por outro lado, as jobs em que usamos dispatch()->onConnection('sync') são executadas imediatamente; em desenvolvimento, ao executar o comando php artisan queue:listen, todas as jobs atrasadas presentes na tabela jobs do banco de dados são executadas imediatamente, e as jobs programadas para o futuro serão executadas na data e hora programadas.
 
--   O sistema faz uso dos seguintes serviços externos: WSBoleto da USP, Recaptcha v2 do Google e Viacep (que é gratuito, diferente do webservice dos Correios, que exige convênio específico).
+-   O sistema faz uso dos seguintes serviços externos: WSBoleto da USP, WSPIX da USP, Recaptcha v2 do Google e Viacep (que é gratuito, diferente do webservice dos Correios, que exige convênio específico).
 
 -   Quase a totalidade da implementação deste sistema foi inspirado no chamados; muito código foi copiado de lá, e adaptado: as solicitações de isenção de taxa, inscrições e matrículas deste sistema são de certa forma similares aos chamados do sistema de chamados, as seleções deste sistema são de certa forma similares às filas do sistema de chamados, e os programas deste sistema são de certa forma similares aos setores do sistema de chamados.
 

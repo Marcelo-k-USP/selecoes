@@ -15,6 +15,10 @@ return [
     'ws_boleto_senha' => env('WS_BOLETO_SENHA'),
     'ws_boleto_cancelar' => env('WS_BOLETO_CANCELAR', true),
 
+    // WSPIX
+    'ws_pix_usuario' => env('WS_PIX_USUARIO'),
+    'ws_pix_senha' => env('WS_PIX_SENHA'),
+
     // reCAPTCHA
     'recaptcha_site_key' => env('RECAPTCHA_SITE_KEY'),
     'recaptcha_secret_key' => env('RECAPTCHA_SECRET_KEY'),

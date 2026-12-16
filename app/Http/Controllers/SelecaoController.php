@@ -101,7 +101,7 @@ class SelecaoController extends Controller
 
         $request->merge(['fluxo_continuo' => $request->has('fluxo_continuo')]);    // acerta o valor do campo "fluxo_continuo" (pois, se o usuário deixou false, o campo não vem no $request e, se o usuário deixou true, ele vem mas com valor null)
         $request->merge(['tem_taxa' => $request->has('tem_taxa')]);                // acerta o valor do campo "tem_taxa"       (pois, se o usuário deixou false, o campo não vem no $request e, se o usuário deixou true, ele vem mas com valor null)
-        $request->merge(['boleto_valor' => ($request->input('boleto_valor') !== '' ? $request->input('boleto_valor') : null)]);
+        $request->merge(['cobranca_valor' => ($request->input('cobranca_valor') !== '' ? $request->input('cobranca_valor') : null)]);
         $request->merge(['boleto_offset_vencimento' => ($request->input('boleto_offset_vencimento') !== '' ? $request->input('boleto_offset_vencimento') : null)]);
 
         $requestData = $request->all();
@@ -111,7 +111,7 @@ class SelecaoController extends Controller
         $requestData['inscricoes_datahora_fim'] = (is_null($requestData['inscricoes_data_fim']) || is_null($requestData['inscricoes_hora_fim']) ? null : Carbon::createFromFormat('d/m/Y H:i', $requestData['inscricoes_data_fim'] . ' ' . $requestData['inscricoes_hora_fim']));
         $requestData['matriculas_datahora_inicio'] = (is_null($requestData['matriculas_data_inicio']) || is_null($requestData['matriculas_hora_inicio']) ? null : Carbon::createFromFormat('d/m/Y H:i', $requestData['matriculas_data_inicio'] . ' ' . $requestData['matriculas_hora_inicio']));
         $requestData['matriculas_datahora_fim'] = (is_null($requestData['matriculas_data_fim']) || is_null($requestData['matriculas_hora_fim']) ? null : Carbon::createFromFormat('d/m/Y H:i', $requestData['matriculas_data_fim'] . ' ' . $requestData['matriculas_hora_fim']));
-        $requestData['boleto_valor'] = (is_null($requestData['boleto_valor']) ? null : str_replace(',', '.', $requestData['boleto_valor']));
+        $requestData['cobranca_valor'] = (is_null($requestData['cobranca_valor']) ? null : str_replace(',', '.', $requestData['cobranca_valor']));
         $requestData['boleto_data_vencimento'] = (is_null($requestData['boleto_data_vencimento']) ? null : Carbon::createFromFormat('d/m/Y', $requestData['boleto_data_vencimento'])->endOfDay());
         $requestData['boleto_offset_vencimento'] = (is_null($requestData['boleto_offset_vencimento']) ? null : $requestData['boleto_offset_vencimento']);
 
@@ -129,15 +129,11 @@ class SelecaoController extends Controller
             $selecao = Selecao::create($requestData);
             $selecao->atualizarStatus();
             $selecao->estado = Selecao::where('id', $selecao->id)->value('estado');
+            $tiposarquivo_cobrancanomes = ['Boleto Bancário', 'Boleto Bancário - Disciplina Removida', 'Pix', 'Pix - Disciplina Removida'];
 
-            $classes_nome = [];
-            if ($selecao->fazInscricoes())
-                $classes_nome[] = 'Inscrições';
-            else
+            if (!$selecao->fazInscricoes())
                 $selecao->template_inscricoes = '{}';
-            if ($selecao->fazMatriculas())
-                $classes_nome[] = 'Matrículas';
-            else
+            if (!$selecao->fazMatriculas())
                 $selecao->template_matriculas = '{}';
 
             // obtém a última seleção desse programa/aluno especial
@@ -148,26 +144,26 @@ class SelecaoController extends Controller
             elseif ($selecao->categoria?->nome == 'Aluno Especial')
                 $queryUltimaSelecao = Selecao::whereRelation('categoria', 'nome', 'Aluno Especial')->where('vinculo_id', $selecao->vinculo_id)->where('id', '!=', $selecao->id);
             if ($queryUltimaSelecao)
-                $ultimaSelecao = $queryUltimaSelecao->orderBy('id', 'desc')->first();
+                $ultimaSelecao = (clone $queryUltimaSelecao)->orderBy('id', 'desc')->first();
 
             if ($ultimaSelecao) {
                 // herda vários dados da última seleção
                 if ($selecao->exigeNivel() && $selecao->exigeLinhaPesquisa())
-                    $selecao->niveislinhaspesquisa()->attach($ultimaSelecao->niveislinhaspesquisa->pluck('id'));
+                    $selecao->niveislinhaspesquisa()->syncWithoutDetaching($ultimaSelecao->niveislinhaspesquisa->pluck('id'));
                 if ($selecao->fazInscricoes()) {
                     $selecao->template_inscricoes = $ultimaSelecao->template_inscricoes;
-                    $selecao->tiposarquivo()->attach($ultimaSelecao->tiposarquivo->where('classe_nome', 'Inscrições')->pluck('id'));
+                    $selecao->tiposarquivo()->syncWithoutDetaching($ultimaSelecao->tiposarquivo->where('classe_nome', 'Inscrições')->whereNotIn('nome', $tiposarquivo_cobrancanomes)->pluck('id'));
                 }
                 if ($selecao->fazMatriculas()) {
                     $selecao->template_matriculas = $ultimaSelecao->template_matriculas;
-                    $selecao->tiposarquivo()->attach($ultimaSelecao->tiposarquivo->where('classe_nome', 'Matrículas')->pluck('id'));
+                    $selecao->tiposarquivo()->syncWithoutDetaching($ultimaSelecao->tiposarquivo->where('classe_nome', 'Matrículas')->whereNotIn('nome', $tiposarquivo_cobrancanomes)->pluck('id'));
                 }
             } else {
                 // cadastra automaticamente todas as instâncias de vários objetos como possíveis para este processo seletivo
                 if ($selecao->exigePrograma() && $selecao->exigeNivel() && $selecao->exigeLinhaPesquisa())
-                    $selecao->niveislinhaspesquisa()->attach(NivelLinhaPesquisa::whereRelation('linhapesquisa', 'programa_id', $selecao->programa_id)->pluck('id'));
+                    $selecao->niveislinhaspesquisa()->syncWithoutDetaching(NivelLinhaPesquisa::whereRelation('linhapesquisa', 'programa_id', $selecao->programa_id)->pluck('id'));
                 if ($selecao->fazInscricoes()) {
-                    $selecao->tiposarquivo()->attach(TipoArquivo::where('classe_nome', 'Inscrições')->whereRelation('vinculos', 'vinculos.id', $selecao->vinculo_id)->when($selecao->exigeCategoria(), function ($query) use ($selecao) {
+                    $selecao->tiposarquivo()->syncWithoutDetaching(TipoArquivo::where('classe_nome', 'Inscrições')->whereNotIn('nome', $tiposarquivo_cobrancanomes)->whereRelation('vinculos', 'vinculos.id', $selecao->vinculo_id)->when($selecao->exigeCategoria(), function ($query) use ($selecao) {
                         $query->whereHas('categorias', function ($query) use ($selecao) { $query->where('nome', $selecao->categoria->nome); });
                     })->when($selecao->exigeNivel(), function ($query) use ($selecao) {
                         $query->whereHas('niveisprogramas', function ($query) use ($selecao) {
@@ -178,7 +174,7 @@ class SelecaoController extends Controller
                     })->pluck('id'));
                 }
                 if ($selecao->fazMatriculas())
-                    $selecao->tiposarquivo()->attach(TipoArquivo::where('classe_nome', 'Matrículas')->whereRelation('vinculos', 'vinculos.id', $selecao->vinculo_id)->when($selecao->exigeCategoria(), function ($query) use ($selecao) {
+                    $selecao->tiposarquivo()->syncWithoutDetaching(TipoArquivo::where('classe_nome', 'Matrículas')->whereNotIn('nome', $tiposarquivo_cobrancanomes)->whereRelation('vinculos', 'vinculos.id', $selecao->vinculo_id)->when($selecao->exigeCategoria(), function ($query) use ($selecao) {
                         $query->whereHas('categorias', function ($query) use ($selecao) { $query->where('nome', $selecao->categoria->nome); });
                     })->when($selecao->exigeNivel(), function ($query) use ($selecao) {
                         $query->whereHas('niveisprogramas', function ($query) use ($selecao) {
@@ -191,23 +187,30 @@ class SelecaoController extends Controller
 
             if ($selecao->tem_taxa) {
                 // obtém a última seleção com taxa desse programa/aluno especial
-                $ultimaSelecaoComTaxa = (clone $queryUltimaSelecao)->where('tem_taxa', true)->orderBy('id', 'desc')->first();
+                $ultimaSelecaoComTaxa = $queryUltimaSelecao ? (clone $queryUltimaSelecao)->where('tem_taxa', true)->orderBy('id', 'desc')->first() : null;
 
                 if ($ultimaSelecaoComTaxa) {
                     // herda vários dados da última seleção
                     $selecao->template_solicitacoesisencaotaxa = $ultimaSelecaoComTaxa->template_solicitacoesisencaotaxa;
-                    $selecao->motivosisencaotaxa()->attach($ultimaSelecaoComTaxa->motivosisencaotaxa->pluck('id'));
-                    $selecao->tiposarquivo()->attach($ultimaSelecaoComTaxa->tiposarquivo->where('classe_nome', 'Solicitações de Isenção de Taxa')->pluck('id'));
+                    $selecao->motivosisencaotaxa()->syncWithoutDetaching($ultimaSelecaoComTaxa->motivosisencaotaxa->pluck('id'));
+                    $selecao->tiposarquivo()->syncWithoutDetaching($ultimaSelecaoComTaxa->tiposarquivo->where('classe_nome', 'Solicitações de Isenção de Taxa')->pluck('id'));
                 } else {
                     // cadastra automaticamente todas as instâncias de vários objetos como possíveis para este processo seletivo
-                    $selecao->motivosisencaotaxa()->attach(MotivoIsencaoTaxa::listarMotivosIsencaoTaxa()->pluck('id'));
-                    $selecao->tiposarquivo()->attach(TipoArquivo::where('classe_nome', 'Solicitações de Isenção de Taxa')->pluck('id'));
+                    $selecao->motivosisencaotaxa()->syncWithoutDetaching(MotivoIsencaoTaxa::listarMotivosIsencaoTaxa()->pluck('id'));
+                    $selecao->tiposarquivo()->syncWithoutDetaching(TipoArquivo::where('classe_nome', 'Solicitações de Isenção de Taxa')->pluck('id'));
                 }
 
-                // se os tipos de documento de boletos não foram cadastrados na seleção, força seu cadastramento
-                $tiposarquivo_boletoIds = TipoArquivo::whereIn('classe_nome', $classes_nome)->whereRelation('vinculos', 'vinculos.id', $selecao->vinculo_id)->whereIn('nome', ['Boleto(s) de Pagamento', 'Boleto(s) de Pagamento - Disciplinas Removidas'])->pluck('id');
-                if ($tiposarquivo_boletoIds->isNotEmpty())
-                    $selecao->tiposarquivo()->syncWithoutDetaching($tiposarquivo_boletoIds);    // adiciona os registros ausentes sem remover os já existentes
+                $classe_nome_para_cobranca = '';
+                if ($selecao->fazInscricoes())
+                    $classe_nome_para_cobranca = 'Inscrições';
+                elseif ($selecao->fazMatriculas())
+                    $classe_nome_para_cobranca = 'Matrículas';
+                if ($classe_nome_para_cobranca != '') {
+                    // se os tipos de documento de cobrança não foram cadastrados na seleção, força seu cadastramento
+                    $tiposarquivo_cobrancaIds = TipoArquivo::where('classe_nome', $classe_nome_para_cobranca)->whereRelation('vinculos', 'vinculos.id', $selecao->vinculo_id)->whereIn('nome', $tiposarquivo_cobrancanomes)->pluck('id');
+                    if ($tiposarquivo_cobrancaIds->isNotEmpty())
+                        $selecao->tiposarquivo()->syncWithoutDetaching($tiposarquivo_cobrancaIds);    // adiciona os registros ausentes sem remover os já existentes
+                }
             } else
                 $selecao->template_solicitacoesisencaotaxa = '{}';
             $selecao->save();    // necessário devido às eventuais alterações nos templates acima... se nenhum template tiver sido modificado, o Laravel ignora este comando
@@ -261,7 +264,7 @@ class SelecaoController extends Controller
 
         $request->merge(['fluxo_continuo' => $request->has('fluxo_continuo')]);    // acerta o valor do campo "fluxo_continuo" (pois, se o usuário deixou false, o campo não vem no $request e, se o usuário deixou true, ele vem mas com valor null)
         $request->merge(['tem_taxa' => $request->has('tem_taxa')]);                // acerta o valor do campo "tem_taxa"       (pois, se o usuário deixou false, o campo não vem no $request e, se o usuário deixou true, ele vem mas com valor null)
-        $request->merge(['boleto_valor' => ($request->input('boleto_valor') !== '' ? $request->input('boleto_valor') : null)]);
+        $request->merge(['cobranca_valor' => ($request->input('cobranca_valor') !== '' ? $request->input('cobranca_valor') : null)]);
         $request->merge(['boleto_offset_vencimento' => ($request->input('boleto_offset_vencimento') !== '' ? $request->input('boleto_offset_vencimento') : null)]);
 
         $requestData = $request->all();
@@ -271,7 +274,9 @@ class SelecaoController extends Controller
         $requestData['inscricoes_datahora_fim'] = (is_null($requestData['inscricoes_data_fim']) || is_null($requestData['inscricoes_hora_fim']) ? null : Carbon::createFromFormat('d/m/Y H:i', $requestData['inscricoes_data_fim'] . ' ' . $requestData['inscricoes_hora_fim']));
         $requestData['matriculas_datahora_inicio'] = (is_null($requestData['matriculas_data_inicio']) || is_null($requestData['matriculas_hora_inicio']) ? null : Carbon::createFromFormat('d/m/Y H:i', $requestData['matriculas_data_inicio'] . ' ' . $requestData['matriculas_hora_inicio']));
         $requestData['matriculas_datahora_fim'] = (is_null($requestData['matriculas_data_fim']) || is_null($requestData['matriculas_hora_fim']) ? null : Carbon::createFromFormat('d/m/Y H:i', $requestData['matriculas_data_fim'] . ' ' . $requestData['matriculas_hora_fim']));
+        $requestData['cobranca_valor'] = (is_null($requestData['cobranca_valor']) ? null : str_replace(',', '.', $requestData['cobranca_valor']));
         $requestData['boleto_data_vencimento'] = (is_null($requestData['boleto_data_vencimento']) ? null : Carbon::createFromFormat('d/m/Y', $requestData['boleto_data_vencimento'])->endOfDay());
+        $requestData['boleto_offset_vencimento'] = (is_null($requestData['boleto_offset_vencimento']) ? null : $requestData['boleto_offset_vencimento']);
 
         $selecao_temporaria = new Selecao($requestData);
         if (!$this->validateDates($requestData['solicitacoesisencaotaxa_datahora_inicio']?->toDateTime(), $requestData['solicitacoesisencaotaxa_datahora_fim']?->toDateTime(), $requestData['inscricoes_datahora_inicio']?->toDateTime(), $requestData['inscricoes_datahora_fim']?->toDateTime(), $requestData['matriculas_datahora_inicio']?->toDateTime(), $requestData['matriculas_datahora_fim']?->toDateTime(), $requestData['boleto_data_vencimento']?->toDateTime(),
@@ -304,8 +309,7 @@ class SelecaoController extends Controller
             $this->updateField($request, $selecao, 'matriculas_datahora_fim', 'data/hora fim matrículas', 'a');
             $this->updateField($request, $selecao, 'fluxo_continuo', 'fluxo contínuo', 'o');
             $this->updateField($request, $selecao, 'tem_taxa', 'taxa de inscrição/matrícula', 'a');
-            $this->updateField($request, $selecao, 'boleto_valor', 'valor do boleto', 'o');
-            $this->updateField($request, $selecao, 'boleto_texto', 'eventuais informações adicionais no boleto', 'o');
+            $this->updateField($request, $selecao, 'cobranca_valor', 'valor da cobrança', 'o');
             $this->updateField($request, $selecao, 'boleto_data_vencimento', 'data de vencimento do boleto', 'a');
             $this->updateField($request, $selecao, 'boleto_offset_vencimento', 'quantidade de dias úteis para pagamento do boleto', 'a');
             $this->updateField($request, $selecao, 'email_inscricaoaprovacao_texto', 'eventuais informações adicionais no e-mail de aprovação da inscrição', 'o');
@@ -549,7 +553,7 @@ class SelecaoController extends Controller
             $selecao->atualizarStatus();
         });
 
-        $request->session()->flash('alert-success', 'A combinação nível ' . $nivellinhapesquisa->nivel->nome . ' com a linha de pesquisa/tema ' . $nivellinhapesquisa->linhapesquisa->nome . ' foi removida dessa seleção.');
+        $request->session()->flash('alert-success', 'A combinação nível ' . $nivellinhapesquisa->nivel->nome . ' com a linha de pesquisa/tema ' . $nivellinhapesquisa->linhapesquisa->nome . ' foi removida dessa seleção');
         \UspTheme::activeUrl('selecoes');
         return redirect()->to(url('selecoes/edit/' . $selecao->id))->with($this->monta_compact($selecao, 'edit', 'niveislinhaspesquisa'));    // se fosse return view, um eventual F5 do usuário duplicaria o registro... POSTs devem ser com redirect
     }
@@ -583,9 +587,9 @@ class SelecaoController extends Controller
         });
 
         if (!$db_transaction['existia'])
-            $request->session()->flash('alert-success', 'A disciplina ' . $db_transaction['disciplina']->sigla . ' - ' . $db_transaction['disciplina']->nome . ' foi adicionada à essa seleção.');
+            $request->session()->flash('alert-success', 'A disciplina ' . $db_transaction['disciplina']->sigla . ' - ' . $db_transaction['disciplina']->nome . ' foi adicionada a esta seleção');
         else
-            $request->session()->flash('alert-info', 'A disciplina ' . $db_transaction['disciplina']->sigla . ' - ' . $db_transaction['disciplina']->nome . ' já estava vinculada à essa seleção.');
+            $request->session()->flash('alert-info', 'A disciplina ' . $db_transaction['disciplina']->sigla . ' - ' . $db_transaction['disciplina']->nome . ' já estava vinculada a esta seleção');
         \UspTheme::activeUrl('selecoes');
         return redirect()->to(url('selecoes/edit/' . $selecao->id))->with($this->monta_compact($selecao, 'edit', 'disciplinas'));    // se fosse return view, um eventual F5 do usuário duplicaria o registro... POSTs devem ser com redirect
     }
@@ -605,7 +609,7 @@ class SelecaoController extends Controller
             $selecao->atualizarStatus();
         });
 
-        $request->session()->flash('alert-success', 'A disciplina ' . $disciplina->sigla . ' - '. $disciplina->nome . ' foi removida dessa seleção.');
+        $request->session()->flash('alert-success', 'A disciplina ' . $disciplina->sigla . ' - '. $disciplina->nome . ' foi removida dessa seleção');
         \UspTheme::activeUrl('selecoes');
         return redirect()->to(url('selecoes/edit/' . $selecao->id))->with($this->monta_compact($selecao, 'edit', 'disciplinas'));
     }
@@ -639,9 +643,9 @@ class SelecaoController extends Controller
         });
 
         if (!$db_transaction['existia'])
-            $request->session()->flash('alert-success', 'O motivo de isenção de taxa ' . $db_transaction['motivoisencaotaxa']->nome . ' foi adicionado à essa seleção');
+            $request->session()->flash('alert-success', 'O motivo de isenção de taxa ' . $db_transaction['motivoisencaotaxa']->nome . ' foi adicionado a esta seleção');
         else
-            $request->session()->flash('alert-info', 'O motivo de isenção de taxa ' . $db_transaction['motivoisencaotaxa']->nome . ' já estava vinculado à essa seleção');
+            $request->session()->flash('alert-info', 'O motivo de isenção de taxa ' . $db_transaction['motivoisencaotaxa']->nome . ' já estava vinculado a esta seleção');
         \UspTheme::activeUrl('selecoes');
         return redirect()->to(url('selecoes/edit/' . $selecao->id))->with($this->monta_compact($selecao, 'edit', 'motivosisencaotaxa'));    // se fosse return view, um eventual F5 do usuário duplicaria o registro... POSTs devem ser com redirect
     }
@@ -690,9 +694,9 @@ class SelecaoController extends Controller
         });
 
         if (!$db_transaction['existia'])
-            $request->session()->flash('alert-success', 'O tipo de documento ' . $db_transaction['tipoarquivo']->nome . ' foi adicionado à essa seleção');
+            $request->session()->flash('alert-success', 'O tipo de documento ' . $db_transaction['tipoarquivo']->nome . ' foi adicionado a esta seleção');
         else
-            $request->session()->flash('alert-info', 'O tipo de documento ' . $db_transaction['tipoarquivo']->nome . ' já estava vinculado à essa seleção');
+            $request->session()->flash('alert-info', 'O tipo de documento ' . $db_transaction['tipoarquivo']->nome . ' já estava vinculado a esta seleção');
         \UspTheme::activeUrl('selecoes');
         return redirect()->to(url('selecoes/edit/' . $selecao->id))->with($this->monta_compact($selecao, 'edit', 'tiposarquivosolicitacaoisencaotaxa'));    // se fosse return view, um eventual F5 do usuário duplicaria o registro... POSTs devem ser com redirect
     }
@@ -741,9 +745,9 @@ class SelecaoController extends Controller
         });
 
         if (!$db_transaction['existia'])
-            $request->session()->flash('alert-success', 'O tipo de documento ' . $db_transaction['tipoarquivo']->nome . ' foi adicionado à essa seleção');
+            $request->session()->flash('alert-success', 'O tipo de documento ' . $db_transaction['tipoarquivo']->nome . ' foi adicionado a esta seleção');
         else
-            $request->session()->flash('alert-info', 'O tipo de documento ' . $db_transaction['tipoarquivo']->nome . ' já estava vinculado à essa seleção');
+            $request->session()->flash('alert-info', 'O tipo de documento ' . $db_transaction['tipoarquivo']->nome . ' já estava vinculado a esta seleção');
         \UspTheme::activeUrl('selecoes');
         return redirect()->to(url('selecoes/edit/' . $selecao->id))->with($this->monta_compact($selecao, 'edit', 'tiposarquivoinscricao'));    // se fosse return view, um eventual F5 do usuário duplicaria o registro... POSTs devem ser com redirect
     }
@@ -792,9 +796,9 @@ class SelecaoController extends Controller
         });
 
         if (!$db_transaction['existia'])
-            $request->session()->flash('alert-success', 'O tipo de documento ' . $db_transaction['tipoarquivo']->nome . ' foi adicionado à essa seleção');
+            $request->session()->flash('alert-success', 'O tipo de documento ' . $db_transaction['tipoarquivo']->nome . ' foi adicionado a esta seleção');
         else
-            $request->session()->flash('alert-info', 'O tipo de documento ' . $db_transaction['tipoarquivo']->nome . ' já estava vinculado à essa seleção');
+            $request->session()->flash('alert-info', 'O tipo de documento ' . $db_transaction['tipoarquivo']->nome . ' já estava vinculado a esta seleção');
         \UspTheme::activeUrl('selecoes');
         return redirect()->to(url('selecoes/edit/' . $selecao->id))->with($this->monta_compact($selecao, 'edit', 'tiposarquivomatricula'));    // se fosse return view, um eventual F5 do usuário duplicaria o registro... POSTs devem ser com redirect
     }
@@ -997,7 +1001,7 @@ class SelecaoController extends Controller
                         ->merge(TipoArquivo::obterTiposArquivoDaSelecao('SolicitacaoIsencaoTaxa', null, $selecao))
                         ->merge(TipoArquivo::obterTiposArquivoDaSelecao('Inscricao', $niveis_selecao, $selecao)
                         ->merge(TipoArquivo::obterTiposArquivoDaSelecao('Matricula', $niveis_selecao, $selecao))
-                            ->filter(function ($tipoarquivo) { return !str_starts_with($tipoarquivo->nome, 'Boleto(s) de Pagamento'); }));
+                            ->filter(function ($tipoarquivo) { return !str_starts_with($tipoarquivo->nome, 'Boleto Bancário') && !str_starts_with($tipoarquivo->nome, 'Pix'); }));
         $tiposarquivo_selecao = TipoArquivo::obterTiposArquivoPossiveis('Selecao', null, $selecao);
         $tiposarquivo_solicitacaoisencaotaxa = TipoArquivo::obterTiposArquivoPossiveis('SolicitacaoIsencaoTaxa', null, $selecao);
         $tiposarquivo_inscricao = TipoArquivo::obterTiposArquivoPossiveis('Inscricao', ($selecao->exigeNivel() ? Nivel::all() : collect()), $selecao);

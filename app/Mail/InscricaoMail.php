@@ -15,12 +15,12 @@ class InscricaoMail extends Mailable
     protected $passo;
     protected $inscricao;
     protected $user;
-    protected $boleto_momento_envio;
+    protected $cobranca_momento_envio;
 
     // campos adicionais para 'envio - para candidato', 'envio disciplinas alteradas - para candidato' e 'aprovação'
     protected $arquivos;
 
-    // campos adicionais para 'boleto - envio manual'
+    // campos adicionais para 'cobrança - envio manual'
     protected $arquivo;
 
     // campos adicionais para 'envio - para gestores'
@@ -43,7 +43,7 @@ class InscricaoMail extends Mailable
         $this->passo = $data['passo'];
         $this->inscricao = $data['inscricao'];
         $this->user = $data['user'];
-        $this->boleto_momento_envio = $this->inscricao->selecao->vinculo->boleto_momento_envio;
+        $this->cobranca_momento_envio = $this->inscricao->selecao->vinculo->cobranca_momento_envio;
 
         switch ($this->passo) {
             case 'início':
@@ -52,17 +52,17 @@ class InscricaoMail extends Mailable
             case 'envio - para candidato':
             case 'envio disciplinas alteradas - para candidato':
                 $this->arquivos = [];
-                if ($this->boleto_momento_envio == 'Envio da Inscrição/Matrícula')
+                if ($this->cobranca_momento_envio == 'Envio da Inscrição/Matrícula')
                     foreach ($data['arquivos'] as $data_arquivo)
                         $this->arquivos[] = [
                             'nome_original' => $data_arquivo['nome_original'],
                             'conteudo' => $data_arquivo['conteudo'],
-                            'erro' => (!empty($data_arquivo['conteudo']) ? '' : 'Ocorreu um erro na geração do boleto "' . $data_arquivo['nome_original'] . '".<br />' . PHP_EOL .
+                            'erro' => (!empty($data_arquivo['conteudo']) ? '' : 'Ocorreu um erro na geração da cobrança "' . $data_arquivo['nome_original'] . '".<br />' . PHP_EOL .
                                                                                 (!empty($data['email_secaoinformatica']) ? 'Por favor, entre em contato conosco em ' . $data['email_secaoinformatica'] . ', informando-nos sobre esse problema.<br />' . PHP_EOL : '')),
                     ];
                 break;
 
-            case 'boleto - envio manual':
+            case 'cobrança - envio manual':
                 $this->arquivo = [
                     'nome_original' => $data['arquivo']->nome_original,
                     'conteudo' => $data['arquivo']->conteudo,
@@ -82,12 +82,12 @@ class InscricaoMail extends Mailable
 
             case 'aprovação':
                 $this->arquivos = [];
-                if ($this->boleto_momento_envio == 'Aprovação da Inscrição/Matrícula')
+                if ($this->cobranca_momento_envio == 'Aprovação da Inscrição/Matrícula')
                     foreach ($data['arquivos'] as $data_arquivo)
                         $this->arquivos[] = [
                             'nome_original' => $data_arquivo['nome_original'],
                             'conteudo' => $data_arquivo['conteudo'],
-                            'erro' => (!empty($data_arquivo['conteudo']) ? '' : 'Ocorreu um erro na geração do boleto "' . $data_arquivo['nome_original'] . '".<br />' . PHP_EOL .
+                            'erro' => (!empty($data_arquivo['conteudo']) ? '' : 'Ocorreu um erro na geração da cobrança "' . $data_arquivo['nome_original'] . '".<br />' . PHP_EOL .
                                                                                 (!empty($data['email_secaoinformatica']) ? 'Por favor, entre em contato conosco em ' . $data['email_secaoinformatica'] . ', informando-nos sobre esse problema.<br />' . PHP_EOL : '')),
                     ];
                 break;
@@ -128,18 +128,18 @@ class InscricaoMail extends Mailable
                         'user' => $this->user,
                         'arquivos_count' => count($this->arquivos),
                         'arquivos_erro' => $arquivos_erro,
-                        'boleto_momento_envio' => $this->boleto_momento_envio,
+                        'cobranca_momento_envio' => $this->cobranca_momento_envio,
                     ]);
                 foreach ($this->arquivos as $arquivo)
                     if (!empty($arquivo['conteudo']))
                         $mail->attachData(base64_decode($arquivo['conteudo']), $arquivo['nome_original'], ['mime' => 'application/pdf']);
                 return $mail;
 
-            case 'boleto - envio manual':
+            case 'cobrança - envio manual':
                 $mail = $this
-                    ->subject('[' . config('app.name') . '] Boleto Enviado')
+                    ->subject('[' . config('app.name') . '] Cobrança Enviada')
                     ->from(config('mail.from.address'), config('mail.from.name'))
-                    ->view('emails.inscricao_enviomanualdeboleto')
+                    ->view('emails.inscricao_enviomanualdecobranca')
                     ->with([
                         'inscricao' => $this->inscricao,
                         'user' => $this->user,
@@ -192,7 +192,7 @@ class InscricaoMail extends Mailable
                         'user' => $this->user,
                         'arquivos_count' => count($this->arquivos),
                         'arquivos_erro' => $arquivos_erro,
-                        'boleto_momento_envio' => $this->boleto_momento_envio,
+                        'cobranca_momento_envio' => $this->cobranca_momento_envio,
                     ]);
                 foreach ($this->arquivos as $arquivo)
                     if (!empty($arquivo['conteudo']))
