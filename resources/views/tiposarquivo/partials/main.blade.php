@@ -31,7 +31,7 @@
       <td>
         <div>
           <a name="{{ \Str::lower($tipoarquivo->id) }}" class="font-weight-bold" style="text-decoration: none;">{{ $tipoarquivo->nome }}</a>
-          @if (!str_starts_with($tipoarquivo->nome, 'Boleto(s) de Pagamento'))
+          @if (!str_starts_with($tipoarquivo->nome, 'Boleto Bancário') && !str_starts_with($tipoarquivo->nome, 'Pix'))
             @can('tiposarquivo.update')
               @include('tiposarquivo.partials.btn-edit')
             @endcan

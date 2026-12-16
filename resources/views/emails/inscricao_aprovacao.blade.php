@@ -3,8 +3,8 @@
 Olá {{ $user->name }},<br />
 <br />
 Sua inscrição para {{ $objetivo }} foi aceita.<br />
-@if (($boleto_momento_envio == 'Aprovação da Inscrição/Matrícula') && ($arquivos_count > 0))
-  Não deixe de pagar {{ ($arquivos_count == 1) ? 'o boleto que segue' : 'os boletos que seguem' }} em anexo.<br />
+@if (($cobranca_momento_envio == 'Aprovação da Inscrição/Matrícula') && ($arquivos_count > 0))
+  Não deixe de pagar {{ ($arquivos_count == 1) ? 'a cobrança que segue' : 'as cobranças que seguem' }} em anexo.<br />
 @endif
 <br />
 @foreach ($arquivos_erro as $arquivo_erro)

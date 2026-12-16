@@ -141,13 +141,13 @@ class InscricaoPolicy
     }
 
     /**
-     * Determine whether the user can gerar boleto(s).
+     * Determine whether the user can gerar cobranças.
      *
      * @param  \App\Models\User       $user
      * @param  \App\Models\Inscricao  $inscricao
      * @return mixed
      */
-    public function geraBoletos(User $user, Inscricao $inscricao)
+    public function geraCobrancas(User $user, Inscricao $inscricao)
     {
         if (Gate::allows('perfiladmin'))
             return true;
@@ -160,14 +160,14 @@ class InscricaoPolicy
     }
 
     /**
-     * Determine whether the user can enviar um boleto.
+     * Determine whether the user can enviar uma cobrança.
      *
      * @param  \App\Models\User       $user
      * @param  \App\Models\Inscricao  $inscricao
      * @param  \App\Models\Arquivo    $arquivo
      * @return mixed
      */
-    public function enviaBoleto(User $user, Inscricao $inscricao, Arquivo $arquivo)
+    public function enviaCobranca(User $user, Inscricao $inscricao, Arquivo $arquivo)
     {
         if (Gate::allows('perfiladmin'))
             return true;

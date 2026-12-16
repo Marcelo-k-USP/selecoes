@@ -168,7 +168,7 @@ class SolicitacaoIsencaoTaxaController extends Controller
     public function update(Request $request, SolicitacaoIsencaoTaxa $solicitacaoisencaotaxa)
     {
         if (($solicitacaoisencaotaxa->estado === 'Aprovada') && ($request->conjunto_alterado != 'estado')) {
-            $request->session()->flash('alert-danger', 'Solicitação de isenção de taxa já aprovada não pode ser editada.');
+            $request->session()->flash('alert-danger', 'Não é permitido editar solicitação de isenção de taxa que já tenha sido aprovada');
             \UspTheme::activeUrl('solicitacoesisencaotaxa');
             return view('solicitacoesisencaotaxa.edit', $this->monta_compact($solicitacaoisencaotaxa, 'edit'));
         }
@@ -217,6 +217,11 @@ class SolicitacaoIsencaoTaxaController extends Controller
 
         \UspTheme::activeUrl('solicitacoesisencaotaxa');
         return view('solicitacoesisencaotaxa.edit', $this->monta_compact($solicitacaoisencaotaxa, 'edit'));
+    }
+
+    public function aprovada(Request $request, Selecao $selecao)
+    {
+        return response()->json(['solicitacaoisencaotaxa_aprovada' => SolicitacaoIsencaoTaxa::aprovada($request->cpf, $selecao)]);
     }
 
     public function monta_compact_index()

@@ -8,17 +8,17 @@ use App\Models\Inscricao;
 use App\Models\SolicitacaoIsencaoTaxa;
 use App\Models\TipoArquivo;
 use App\Models\User;
-use App\Services\BoletoService;
+use App\Services\CobrancaService;
 use Illuminate\Support\Facades\DB;
 use Uspdev\Replicado\Pessoa;
 
 class InscricaoObserver
 {
-    protected $boletoService;
+    protected $cobrancaService;
 
-    public function __construct(BoletoService $boletoService)
+    public function __construct(CobrancaService $cobrancaService)
     {
-        $this->boletoService = $boletoService;
+        $this->cobrancaService = $cobrancaService;
     }
 
     /**
@@ -60,7 +60,7 @@ class InscricaoObserver
         $user = $inscricao->pessoas('Autor');
         $extras = json_decode($inscricao->extras, true);
         $arquivos = [];
-        $boleto_momento_envio = $inscricao->selecao->vinculo->boleto_momento_envio;
+        $cobranca_momento_envio = $inscricao->selecao->vinculo->cobranca_momento_envio;
         $email_secaoinformatica = $inscricao->selecao->vinculo->email_secaoinformatica;
 
         if ($inscricao->isDirty('estado')) {                                    // se a alteração na inscrição foi no estado
@@ -72,15 +72,15 @@ class InscricaoObserver
                 // envio do e-mail "9" do README.md
                 $passo = 'envio - para candidato';
                 if ($inscricao->selecao->tem_taxa &&
-                    ($boleto_momento_envio == 'Envio da Inscrição/Matrícula') &&
-                    !SolicitacaoIsencaoTaxa::where('extras->cpf', $extras['cpf'] ?? null)->where('selecao_id', $inscricao->selecao->id)->where('estado', 'LIKE', 'Aprovada%')->exists())
+                    ($cobranca_momento_envio == 'Envio da Inscrição/Matrícula') &&
+                    !SolicitacaoIsencaoTaxa::aprovada($extras['cpf'] ?? null, $inscricao->selecao))
                     if (!$inscricao->selecao->exigeDisciplinas())
-                        $arquivos = [$this->boletoService->gerarBoleto($inscricao, 'Inscricao')];    // gera boleto para a inscrição
+                        $arquivos = [$this->cobrancaService->gerarCobranca($inscricao, 'Inscricao')];    // gera cobrança para a inscrição
                     else {
-                        $resultado = $this->processa_disciplinas_alteradas($inscricao, $user, $email_secaoinformatica);    // gera boleto(s) para a(s) disciplina(s)
+                        $resultado = $this->processa_disciplinas_alteradas($inscricao, $user, $email_secaoinformatica);    // gera cobrança(s) para a(s) disciplina(s)
                         $arquivos = $resultado['arquivos'];
                         if (!empty($arquivos) && !$resultado['is_primeiro_envio'])
-                            // envia e-mail para o candidato com o(s) boleto(s)
+                            // envia e-mail para o candidato com a(s) cobrança(s)
                             // envio do e-mail "14" do README.md
                             $passo = 'envio disciplinas alteradas - para candidato';
                     }
@@ -139,15 +139,15 @@ class InscricaoObserver
 
                 // verifica se a seleção tem taxa e se o candidato não tem isenção de taxa aprovada
                 if ($inscricao->selecao->tem_taxa &&
-                    ($boleto_momento_envio == 'Aprovação da Inscrição/Matrícula') &&
-                    !SolicitacaoIsencaoTaxa::where('extras->cpf', $extras['cpf'] ?? null)->where('selecao_id', $inscricao->selecao->id)->where('estado', 'LIKE', 'Aprovada%')->exists())
+                    ($cobranca_momento_envio == 'Aprovação da Inscrição/Matrícula') &&
+                    !SolicitacaoIsencaoTaxa::aprovada($extras['cpf'] ?? null, $inscricao->selecao))
                     if (!$inscricao->selecao->exigeDisciplinas())
-                        $arquivos = [$this->boletoService->gerarBoleto($inscricao, 'Inscricao')];    // gera boleto para a inscrição
+                        $arquivos = [$this->cobrancaService->gerarCobranca($inscricao, 'Inscricao')];    // gera cobrança para a inscrição
                     else {
                         $disciplinas_id = (isset($extras['disciplinas']) ? $extras['disciplinas'] : []);
                         foreach ($disciplinas_id as $disciplina_id) {
                             $disciplina = Disciplina::find($disciplina_id);
-                            $arquivos[] = $this->boletoService->gerarBoleto($inscricao, 'Inscricao', $disciplina->sigla);    // gera boleto(s) para a(s) disciplina(s)
+                            $arquivos[] = $this->cobrancaService->gerarCobranca($inscricao, 'Inscricao', $disciplina->sigla);    // gera cobrança(s) para a(s) disciplina(s)
                         }
                     }
 
@@ -176,32 +176,32 @@ class InscricaoObserver
         $disciplinas_id = (isset($extras['disciplinas']) ? $extras['disciplinas'] : []);
 
         // obtém o conjunto de disciplinas do envio anterior
-        $disciplinas_sigla_anterior = $inscricao->arquivos()->whereHas('tipoarquivo', function ($query) { $query->where('nome', 'Boleto(s) de Pagamento'); })->pluck('disciplina')->toArray();
+        $disciplinas_sigla_anterior = $inscricao->arquivos()->whereHas('tipoarquivo', function ($query) { $query->whereIn('nome', ['Boleto Bancário', 'Pix']); })->pluck('disciplina')->toArray();
         $disciplinas_id_anterior = Disciplina::whereIn('sigla', $disciplinas_sigla_anterior)->pluck('id')->toArray();
 
         // transaction para não ter problema de inconsistência do DB
         $arquivos = DB::transaction(function () use ($inscricao, $disciplinas_id, $disciplinas_id_anterior) {
 
             // marca como removidas as disciplinas as quais o candidato removeu
-            $tipoarquivo_boletodisciplinasremovidas = TipoArquivo::where('classe_nome', 'Inscrições')->where('nome', 'Boleto(s) de Pagamento - Disciplinas Removidas')->first();
+            $tiposarquivo_cobrancadisciplinasremovidas = TipoArquivo::where('classe_nome', 'Inscrições')->whereIn('nome', ['Boleto Bancário - Disciplina Removida', 'Pix - Disciplina Removida'])->get()->keyBy('nome');
             foreach (array_diff($disciplinas_id_anterior, $disciplinas_id) as $disciplina_id_removida) {
                 $disciplina = Disciplina::find($disciplina_id_removida);
-                foreach ($inscricao->arquivos()->whereHas('tipoarquivo', function ($query) { $query->where('nome', 'Boleto(s) de Pagamento'); })->where('disciplina', $disciplina->sigla)->get() as $arquivo) {
+                foreach ($inscricao->arquivos()->whereHas('tipoarquivo', function ($query) { $query->whereIn('nome', ['Boleto Bancário', 'Pix']); })->where('disciplina', $disciplina->sigla)->get() as $arquivo) {
                     $inscricao->arquivos()->updateExistingPivot(
-                        $arquivo->id,                                                                               // estranhamente, o Laravel precisa que eu passe o arquivo_id aqui, mesmo que eu tenha começado este comando com $inscricao (ou seja, ele deveria saber qual é a inscrição)
-                        ['tipo' => 'Boleto(s) de Pagamento - Disciplinas Removidas']                                // atualiza o tipo do arquivo para "Boleto(s) de Pagamento - Disciplinas Removidas"
+                        $arquivo->id,                                                                   // estranhamente, o Laravel precisa que eu passe o arquivo_id aqui, mesmo que eu tenha começado este comando com $inscricao (ou seja, ele deveria saber qual é a inscrição)
+                        ['tipo' => $arquivo->tipoarquivo->nome . ' - Disciplina Removida']              // atualiza o tipo do arquivo para "Boleto Bancário - Disciplina Removida" ou "Pix - Disciplina Removida"
                     );
-                    $arquivo->tipoarquivo_id = $tipoarquivo_boletodisciplinasremovidas->id;             // atualiza o tipo do arquivo para "Boleto(s) de Pagamento - Disciplinas Removidas"
-                    $arquivo->nome_original = str_replace('_Boleto_', '_BoletoDiscRemov_', $arquivo->nome_original);    // atualiza o nome do arquivo para refletir o novo tipo
+                    $arquivo->tipoarquivo_id = $tiposarquivo_cobrancadisciplinasremovidas[$arquivo->tipoarquivo->nome . ' - Disciplina Removida']->id;  // atualiza o tipo do arquivo para "Boleto Bancário - Disciplina Removida" ou "Pix - Disciplina Removida"
+                    $arquivo->nome_original = str_replace(['_Boleto_', '_Pix_'], ['_BoletoDiscRemov_', '_PixDiscRemov_'], $arquivo->nome_original);     // atualiza o nome do arquivo para refletir o novo tipo
                     $arquivo->save();
                 }
             }
 
-            // gera boletos para as novas disciplinas deste reenvio
+            // gera cobranças para as novas disciplinas deste reenvio
             $arquivos = [];
             foreach (array_diff($disciplinas_id, $disciplinas_id_anterior) as $disciplina_id_nova) {
                 $disciplina = Disciplina::find($disciplina_id_nova);
-                $arquivos[] = $this->boletoService->gerarBoleto($inscricao, 'Inscricao', $disciplina->sigla);
+                $arquivos[] = $this->cobrancaService->gerarCobranca($inscricao, 'Inscricao', $disciplina->sigla);
             }
 
             return $arquivos;

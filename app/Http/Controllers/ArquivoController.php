@@ -319,9 +319,7 @@ class ArquivoController extends Controller
         $disciplinas = Disciplina::obterDisciplinasPossiveis();
         $objeto_disciplinas = ((isset($extras['disciplinas']) && is_array($extras['disciplinas'])) ? Disciplina::whereIn('id', $extras['disciplinas'])->get() : collect());
         $motivosisencaotaxa = MotivoIsencaoTaxa::listarMotivosIsencaoTaxa();
-        $solicitacaoisencaotaxa_aprovada = (in_array($classe_nome, ['Inscricao', 'Matricula'])) ? SolicitacaoIsencaoTaxa::where('extras->cpf', $extras['cpf'] ?? null)
-                                                                                                                        ->where('selecao_id', $objeto->selecao->id)
-                                                                                                                        ->where('estado', 'LIKE', 'Aprovada%')->first() : null;
+        $solicitacaoisencaotaxa_aprovada = (in_array($classe_nome, ['Inscricao', 'Matricula'])) ? SolicitacaoIsencaoTaxa::aprovada($extras['cpf'] ?? null, $objeto->selecao) : false;
         $nivel = (isset($extras['nivel']) ? Nivel::where('id', $extras['nivel'])->first()->nome : '');
         if ($selecao->exigeNivel())
             $niveis_selecao = (!empty($nivel) ? collect([['nome' => $nivel]]) : Nivel::all());
@@ -335,12 +333,11 @@ class ArquivoController extends Controller
                                 ->filter(function ($tipoarquivo) use ($selecao) { return ($tipoarquivo->nome !== 'Normas para Isenção de Taxa') || $selecao->tem_taxa; })
                             ->merge(TipoArquivo::obterTiposArquivoDaSelecao('SolicitacaoIsencaoTaxa', null, $selecao))
                             ->merge(TipoArquivo::obterTiposArquivoDaSelecao('Inscricao', $niveis_selecao, $selecao))
-                            ->merge(TipoArquivo::obterTiposArquivoDaSelecao('Matricula', $niveis_selecao, $selecao)
-                                ->filter(function ($tipoarquivo) { return !str_starts_with($tipoarquivo->nome, 'Boleto(s) de Pagamento'); }))
-                                ->sortBy(function ($tipoarquivo) { return str_starts_with($tipoarquivo->nome, 'Boleto(s) de Pagamento') ? 1 : 0; });
+                            ->merge(TipoArquivo::obterTiposArquivoDaSelecao('Matricula', $niveis_selecao, $selecao))
+                            ->filter(function ($tipoarquivo) { return !str_starts_with($tipoarquivo->nome, 'Boleto Bancário') && !str_starts_with($tipoarquivo->nome, 'Pix'); });
         } elseif (in_array($classe_nome, ['Inscricao', 'Matricula'])) {
-            $objeto->tiposarquivo = $objeto->tiposarquivo->filter(function ($tipoarquivo) use ($selecao) { return (!str_starts_with($tipoarquivo->nome, 'Boleto(s) de Pagamento')) || $selecao->tem_taxa; })
-                                                         ->sortBy(function ($tipoarquivo) { return str_starts_with($tipoarquivo->nome, 'Boleto(s) de Pagamento') ? 1 : 0; });
+            $objeto->tiposarquivo = $objeto->tiposarquivo->filter(function ($tipoarquivo) use ($selecao) { return (!str_starts_with($tipoarquivo->nome, 'Boleto Bancário') && !str_starts_with($tipoarquivo->nome, 'Pix')) || $selecao->tem_taxa; })
+                                                         ->sortBy(function ($tipoarquivo) { return (str_starts_with($tipoarquivo->nome, 'Boleto Bancário') || str_starts_with($tipoarquivo->nome, 'Pix')) ? 1 : 0; });
             $tiposarquivo_selecao = $tiposarquivo_selecao->filter(function ($tipoarquivo) use ($selecao) { return ($tipoarquivo->nome !== 'Normas para Isenção de Taxa') || $selecao->tem_taxa; });
         }
         $tiposarquivo_solicitacaoisencaotaxa = TipoArquivo::obterTiposArquivoPossiveis('SolicitacaoIsencaoTaxa', null, $selecao);
@@ -365,9 +362,9 @@ class ArquivoController extends Controller
             $vinculo->setAttribute('fazMatriculas', $vinculo->fazMatriculas());
             return $vinculo;
         });
-        $boleto_momento_envio = $selecao->vinculo->boleto_momento_envio;
+        $cobranca_momento_envio = $selecao->vinculo->cobranca_momento_envio;
         $max_upload_size = config('selecoes.upload_max_filesize');
 
-        return compact('data', 'objeto', 'classe_nome', 'classe_nome_plural', 'form', 'modo', 'niveislinhaspesquisa', 'disciplinas', 'motivosisencaotaxa', 'objeto_disciplinas', 'nivel', 'solicitacaoisencaotaxa_aprovada', 'tiposarquivo_selecao', 'tiposarquivo_solicitacaoisencaotaxa', 'tiposarquivo_inscricao', 'tiposarquivo_matricula', 'programas', 'categorias', 'vinculos', 'boleto_momento_envio', 'max_upload_size', 'scroll');
+        return compact('data', 'objeto', 'classe_nome', 'classe_nome_plural', 'form', 'modo', 'niveislinhaspesquisa', 'disciplinas', 'motivosisencaotaxa', 'objeto_disciplinas', 'nivel', 'solicitacaoisencaotaxa_aprovada', 'tiposarquivo_selecao', 'tiposarquivo_solicitacaoisencaotaxa', 'tiposarquivo_inscricao', 'tiposarquivo_matricula', 'programas', 'categorias', 'vinculos', 'cobranca_momento_envio', 'max_upload_size', 'scroll');
     }
 }

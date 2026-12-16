@@ -45,8 +45,8 @@
         $i = 0;
       @endphp
       @foreach ($objeto->tiposarquivo->where('classe_nome', $tipoarquivo_classe_nome_plural_acentuado) as $tipoarquivo)
-        @if (($tipoarquivo['nome'] !== 'Boleto(s) de Pagamento - Disciplinas Removidas') || ($objeto->arquivos->where('pivot.tipo', $tipoarquivo['nome'])->count() > 0))    {{-- desconsidera o tipo de documento de boletos para disciplinas removidas quando não há nenhum boleto para disciplina removida --}}
-          @if (!($solicitacaoisencaotaxa_aprovada ?? false) || !str_starts_with($tipoarquivo['nome'], 'Boleto(s) de Pagamento'))    {{-- desconsidera os tipos de documento de boletos caso haja solicitação de isenção de taxa aprovada --}}
+        @if (!in_array($tipoarquivo['nome'], ['Boleto Bancário - Disciplina Removida', 'Pix - Disciplina Removida']) || ($objeto->arquivos->where('pivot.tipo', $tipoarquivo['nome'])->count() > 0))    {{-- desconsidera o tipo de documento de cobrança para disciplina removida quando não há nenhuma cobrança para disciplina removida --}}
+          @if (!($solicitacaoisencaotaxa_aprovada ?? false) || (!str_starts_with($tipoarquivo['nome'], 'Boleto Bancário') && !str_starts_with($tipoarquivo['nome'], 'Pix')))    {{-- desconsidera os tipos de documento de cobrança caso haja solicitação de isenção de taxa aprovada --}}
             <div class="arquivos-lista">
               {{ $tipoarquivo['nome'] }}&nbsp;{!! ($tipoarquivo->isObrigatorio($objeto->extras) ? '<small class="text-required">(*)</small>' : '') !!}
               @php
@@ -60,16 +60,16 @@
                 </label>
               @endif
               @canany(['perfiladmin', 'perfilgerente'])
-                @if (($tipoarquivo['nome'] === 'Boleto(s) de Pagamento') && (
-                  (($boleto_momento_envio === 'Envio da Inscrição/Matrícula') && ($objeto->estado !== 'Aguardando Envio')) ||
-                  (($boleto_momento_envio === 'Aprovação da Inscrição/Matrícula') && ($objeto->estado === 'Aprovada'))
-                ))    {{-- se o tipo de documento é boleto e ele(s) já deve(m) ter sido gerado(s) e enviado(s) --}}
+                @if (in_array($tipoarquivo['nome'], ['Boleto Bancário', 'Pix']) && (
+                  (($cobranca_momento_envio === 'Envio da Inscrição/Matrícula') && ($objeto->estado !== 'Aguardando Envio')) ||
+                  (($cobranca_momento_envio === 'Aprovação da Inscrição/Matrícula') && ($objeto->estado === 'Aprovada'))
+                ))    {{-- se o tipo de documento é cobrança e ela(s) já deve(m) ter sido gerada(s) e enviada(s) --}}
                   @if (!$objeto->selecao->exigeDisciplinas())
-                    <a onclick="gerar_boletos({{ $objeto->id }}); return false;" class="btn btn-sm btn-light text-primary ml-2">
+                    <a onclick="gerar_cobrancas({{ $objeto->id }}, '{{ $tipoarquivo['nome'] === 'Boleto Bancário' ? 'Boleto' : $tipoarquivo['nome'] }}'); return false;" class="btn btn-sm btn-light text-primary ml-2">    {{-- repassa a forma de pagamento escolhida pelo admin, que pode ser diferente da que o candidato escolheu --}}
                       <i class="fas fa-plus"></i> Gerar
                     </a>
                   @elseif ($objeto->selecao->exigeDisciplinas())
-                    @include('disciplinas.partials.modal-boletos', ['inclusor_url' => $classe_nome_plural . '/geraboletos/' . $objeto->id])
+                    @include('disciplinas.partials.modal-cobrancas', ['inclusor_url' => $classe_nome_plural . '/geracobrancas/' . $objeto->id, 'forma_pagamento' => ($tipoarquivo['nome'] === 'Boleto Bancário' ? 'Boleto' : $tipoarquivo['nome'])])
                   @endif
                 @endif
               @endcan
@@ -89,9 +89,9 @@
                           </div>
                         @endif
                         @canany(['perfiladmin', 'perfilgerente'])
-                          @if ($tipoarquivo['nome'] === 'Boleto(s) de Pagamento')
+                          @if (in_array($tipoarquivo['nome'], ['Boleto Bancário', 'Pix']))
                             <div class="arquivo-acoes uma-acao d-inline-block">
-                              <a onclick="enviar_boleto({{ $objeto->id }}, {{ $arquivo->id }});" class="btn btn-outline-warning btn-sm btn-enviar btn-arquivo-acao">
+                              <a onclick="enviar_cobranca({{ $objeto->id }}, {{ $arquivo->id }});" class="btn btn-outline-warning btn-sm btn-enviar btn-arquivo-acao">
                                 <i class="far fa-paper-plane"></i>
                               </a>
                             </div>
@@ -100,7 +100,7 @@
                         <a href="arquivos/{{ $arquivo->id }}" title="{{ $arquivo->nome_original }}" class="nome-arquivo-display"><i class="fas fa-file-pdf"></i>
                           <span>{{ $arquivo->nome_original }}</span>
                         </a>
-                        @if (($tipoarquivo['nome'] === 'Boleto(s) de Pagamento') && !empty($arquivo->situacao))
+                        @if (in_array($tipoarquivo['nome'], ['Boleto Bancário', 'Pix']) && !empty($arquivo->situacao))
                           &nbsp;({{ $arquivo->situacao }})
                         @endif
                       </li>

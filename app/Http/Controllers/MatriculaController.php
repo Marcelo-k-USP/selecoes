@@ -15,7 +15,7 @@ use App\Models\Selecao;
 use App\Models\SolicitacaoIsencaoTaxa;
 use App\Models\TipoArquivo;
 use App\Models\User;
-use App\Services\BoletoService;
+use App\Services\CobrancaService;
 use App\Utils\JSONForms;
 use Hash;
 use Illuminate\Http\Request;
@@ -31,7 +31,7 @@ use Illuminate\Support\Str;
 
 class MatriculaController extends Controller
 {
-    protected $boletoService;
+    protected $cobrancaService;
 
     // crud generico
     public static $data = [
@@ -44,14 +44,14 @@ class MatriculaController extends Controller
         'model' => 'App\Models\Matricula',
     ];
 
-    public function __construct(BoletoService $boletoService)
+    public function __construct(CobrancaService $cobrancaService)
     {
         $this->middleware('auth')->except([
             'listaSelecoesParaNovaMatricula',
             'create',
             'store'
         ]);    // exige que o usuário esteja logado, exceto para estes métodos listados
-        $this->boletoService = $boletoService;
+        $this->cobrancaService = $cobrancaService;
     }
 
     /**
@@ -141,6 +141,12 @@ class MatriculaController extends Controller
         $selecao = Selecao::find($request->selecao_id);
         Gate::authorize('matriculas.create', $selecao);
 
+        // garante que a forma de pagamento foi informada quando deve haver cobrança
+        if ($selecao->tem_taxa && !$selecao->fazInscricoes() && !SolicitacaoIsencaoTaxa::aprovada($request->input('extras.cpf'), $selecao) && empty($request->input('extras.forma_pagamento'))) {
+            $request->session()->flash('alert-danger', 'A forma de pagamento da taxa é obrigatória');
+            return back()->withInput();
+        }
+
         $user = Auth::user();
 
         // transaction para não ter problema de inconsistência do DB
@@ -195,7 +201,7 @@ class MatriculaController extends Controller
     public function update(Request $request, Matricula $matricula)
     {
         if (($matricula->estado === 'Aprovada') && ($request->conjunto_alterado != 'estado')) {
-            $request->session()->flash('alert-danger', 'Matrícula já aprovada não pode ser editada.');
+            $request->session()->flash('alert-danger', 'Não é permitido editar matrícula que já tenha sido aprovada');
             \UspTheme::activeUrl('matriculas');
             return view('matriculas.edit', $this->monta_compact($matricula, 'edit'));
         }
@@ -219,9 +225,9 @@ class MatriculaController extends Controller
 
                         $info_adicional = '';
                         $user = Auth::user();
-                        if ($matricula->selecao->tem_taxa && !SolicitacaoIsencaoTaxa::where('extras->cpf', $cpf ?? null)->where('selecao_id', $matricula->selecao->id)->whereIn('estado', ['Aprovada', 'Aprovada Após Recurso'])->exists())
-                            if (($matricula->selecao->vinculo->boleto_momento_envio == 'Envio da Inscrição/Matrícula') && $matricula->boletoFoiGerado)
-                                $info_adicional = (!$matricula->selecao->exigeDisciplinas() ? ' e seu boleto foi enviado, não deixe de pagá-lo' : ((count($disciplinas_id) == 1) ? ' e seu boleto foi enviado, não deixe de pagá-lo' : ' e seus boletos foram enviados, não deixe de pagá-los'));
+                        if ($matricula->selecao->tem_taxa && !SolicitacaoIsencaoTaxa::aprovada($cpf, $matricula->selecao))
+                            if (($matricula->selecao->vinculo->cobranca_momento_envio == 'Envio da Inscrição/Matrícula') && $matricula->cobrancaFoiGerada)
+                                $info_adicional = (!$matricula->selecao->exigeDisciplinas() ? ' e sua cobrança foi enviada, não deixe de pagá-la' : ((count($disciplinas_id) == 1) ? ' e sua cobrança foi enviada, não deixe de pagá-la' : ' e suas cobranças foram enviadas, não deixe de pagá-las'));
 
                         $request->session()->flash('alert-success', 'Sua matrícula foi enviada' . $info_adicional);
                         \UspTheme::activeUrl('matriculas');
@@ -253,6 +259,12 @@ class MatriculaController extends Controller
 
         } else {
             Gate::authorize('matriculas.update', $matricula);
+
+            // garante que a forma de pagamento foi informada quando deve haver cobrança
+            if ($matricula->selecao->tem_taxa && !$matricula->selecao->fazInscricoes() && !SolicitacaoIsencaoTaxa::aprovada($request->input('extras.cpf'), $matricula->selecao) && empty($request->input('extras.forma_pagamento'))) {
+                $request->session()->flash('alert-danger', 'A forma de pagamento da taxa é obrigatória');
+                return back()->withInput();
+            }
 
             $extras = json_decode($matricula->extras, true);
             if (isset($extras['disciplinas']))
@@ -296,11 +308,11 @@ class MatriculaController extends Controller
                 $extras['disciplinas'][] = $request->id;
                 $matricula->extras = json_encode($extras);
 
-                if ($matricula->selecao->vinculo->boleto_momento_envio == 'Envio da Inscrição/Matrícula')
+                if ($matricula->selecao->vinculo->cobranca_momento_envio == 'Envio da Inscrição/Matrícula')
                     // se já havia enviado a matrícula, avisa para reenviá-la
                     if ($matricula->estado == 'Enviada') {
                         $matricula->estado = 'Aguardando Envio';
-                        $info_adicional = '<br />Reenvie esta matrícula para gerar ' . ((count($extras['disciplinas']) == 1) ? 'novo boleto' : 'novos boletos');
+                        $info_adicional = '<br />Reenvie esta matrícula para gerar ' . ((count($extras['disciplinas']) == 1) ? 'nova cobrança' : 'novas cobranças');
                     }
 
                 $matricula->save();
@@ -310,9 +322,9 @@ class MatriculaController extends Controller
         });
 
         if (!$db_transaction['existia'])
-            $request->session()->flash('alert-success', 'A disciplina ' . $db_transaction['disciplina']->sigla . ' - ' . $db_transaction['disciplina']->nome . ' foi adicionada à essa matrícula.' . $db_transaction['info_adicional']);
+            $request->session()->flash('alert-success', 'A disciplina ' . $db_transaction['disciplina']->sigla . ' - ' . $db_transaction['disciplina']->nome . ' foi adicionada a esta matrícula' . $db_transaction['info_adicional']);
         else
-            $request->session()->flash('alert-info', 'A disciplina ' . $db_transaction['disciplina']->sigla . ' - ' . $db_transaction['disciplina']->nome . ' já estava vinculada à essa matrícula.');
+            $request->session()->flash('alert-info', 'A disciplina ' . $db_transaction['disciplina']->sigla . ' - ' . $db_transaction['disciplina']->nome . ' já estava vinculada a esta matrícula');
         \UspTheme::activeUrl('matriculas');
         return redirect()->to(url('matriculas/edit/' . $matricula->id))->with($this->monta_compact($matricula, 'edit', 'disciplinas'));    // se fosse return view, um eventual F5 do usuário duplicaria o registro... POSTs devem ser com redirect
     }
@@ -334,52 +346,53 @@ class MatriculaController extends Controller
             unset($extras['disciplinas'][$indice]);
             $matricula->extras = json_encode($extras);
 
-            if ($matricula->selecao->vinculo->boleto_momento_envio == 'Envio da Inscrição/Matrícula')
+            if ($matricula->selecao->vinculo->cobranca_momento_envio == 'Envio da Inscrição/Matrícula')
                 // se já havia enviado a matrícula, avisa para reenviá-la
                 if ($matricula->estado == 'Enviada') {
                     $matricula->estado = 'Aguardando Envio';
-                    $info_adicional = '<br />Reenvie esta matrícula para gerar ' . ((count($extras['disciplinas']) == 1) ? 'novo boleto' : 'novos boletos');
+                    $info_adicional = '<br />Reenvie esta matrícula para gerar ' . ((count($extras['disciplinas']) == 1) ? 'nova cobrança' : 'novas cobranças');
                 }
 
             $matricula->save();
         }
 
-        $request->session()->flash('alert-success', 'A disciplina ' . $disciplina->sigla . ' - '. $disciplina->nome . ' foi removida dessa matrícula.' . $info_adicional);
+        $request->session()->flash('alert-success', 'A disciplina ' . $disciplina->sigla . ' - '. $disciplina->nome . ' foi removida dessa matrícula' . $info_adicional);
         \UspTheme::activeUrl('matriculas');
         return redirect()->to(url('matriculas/edit/' . $matricula->id))->with($this->monta_compact($matricula, 'edit', 'disciplinas'));    // se fosse return view, um eventual F5 do usuário duplicaria o registro... POSTs devem ser com redirect
     }
 
     /**
-     * Gera o(s) boleto(s) para a matrícula - usado por admins para gerar manualmente o(s) boleto(s), caso necessário
+     * Gera a(s) cobrança(s) para a matrícula - usado por admins para gerar manualmente a(s) cobrança(s), caso necessário
      */
-    public function geraBoletos(Request $request, Matricula $matricula)
+    public function geraCobrancas(Request $request, Matricula $matricula)
     {
+        $forma_pagamento = $request->forma_pagamento;
         if (!$matricula->selecao->exigeDisciplinas()) {
-            // gera o boleto da matrícula
-            if (empty($this->boletoService->gerarBoleto($matricula, 'Matricula')['nome_original'])) {
-                $request->session()->flash('alert-danger', 'Não foi possível gerar o boleto para essa matrícula.');
+            // gera a cobrança da matrícula
+            if (empty($this->cobrancaService->gerarCobranca($matricula, 'Matricula', null, $forma_pagamento)['nome_original'])) {
+                $request->session()->flash('alert-danger', 'Não foi possível gerar a cobrança para essa matrícula.');
                 \UspTheme::activeUrl('matriculas');
                 return redirect()->to(url('matriculas/edit/' . $matricula->id))->with($this->monta_compact($matricula, 'edit'));    // se fosse return view, um eventual F5 do usuário duplicaria o registro... POSTs devem ser com redirect
             }
         } else
-            // gera um boleto para cada disciplina solicitada
+            // gera uma cobrança para cada disciplina solicitada
             foreach ($request->disciplinas as $sigla => $valor)
-                if (empty($this->boletoService->gerarBoleto($matricula, 'Matricula', $sigla)['nome_original'])) {
-                    $request->session()->flash('alert-danger', 'Não foi possível gerar o boleto da disciplina ' . $sigla . ' para essa matrícula<br />' .
-                        'A geração do(s) boleto(s) foi abortada');
+                if (empty($this->cobrancaService->gerarCobranca($matricula, 'Matricula', $sigla, $forma_pagamento)['nome_original'])) {
+                    $request->session()->flash('alert-danger', 'Não foi possível gerar a cobrança da disciplina ' . $sigla . ' para essa matrícula<br />' .
+                        'A geração da(s) cobrança(s) foi abortada');
                     \UspTheme::activeUrl('matriculas');
                     return redirect()->to(url('matriculas/edit/' . $matricula->id))->with($this->monta_compact($matricula, 'edit'));
                 }
 
-        $request->session()->flash('alert-success', (!$matricula->selecao->exigeDisciplinas() ? 'O boleto foi gerado com sucesso' : 'O(s) boleto(s) foi(ram) gerado(s) com sucesso'));
+        $request->session()->flash('alert-success', (!$matricula->selecao->exigeDisciplinas() ? 'A cobrança foi gerada com sucesso' : 'A(s) cobrança(s) foi(ram) gerada(s) com sucesso'));
         \UspTheme::activeUrl('matriculas');
         return redirect()->to(url('matriculas/edit/' . $matricula->id))->with($this->monta_compact($matricula, 'edit', 'arquivos'));
     }
 
     /**
-     * Envia um boleto da matrícula
+     * Envia uma cobrança da matrícula - usado por admins para enviar manualmente a cobrança, caso necessário
      */
-    public function enviaBoleto(Request $request, Matricula $matricula, Arquivo $arquivo)
+    public function enviaCobranca(Request $request, Matricula $matricula, Arquivo $arquivo)
     {
         if (!$arquivo || !$arquivo->matriculas->contains($matricula)) {
             $request->session()->flash('alert-danger', 'Esse documento não existe ou não pertence a essa matrícula');
@@ -387,15 +400,15 @@ class MatriculaController extends Controller
             return redirect()->to(url('matriculas/edit/' . $matricula->id))->with($this->monta_compact($matricula, 'edit'));
         }
 
-        // envia e-mail para o candidato com o boleto
+        // envia e-mail para o candidato com a cobrança
         // envio do e-mail "15" do README.md
-        $passo = 'boleto - envio manual';
+        $passo = 'cobrança - envio manual';
         $user = $matricula->pessoas('Autor');
         $arquivo->conteudo = base64_encode(Storage::get($arquivo->caminho));
         \Mail::to($user->email)
             ->queue(new MatriculaMail(compact('passo', 'matricula', 'user', 'arquivo')));
 
-        $request->session()->flash('alert-success', 'O boleto foi enviado com sucesso');
+        $request->session()->flash('alert-success', 'A cobrança foi enviada com sucesso');
         \UspTheme::activeUrl('matriculas');
         return redirect()->to(url('matriculas/edit/' . $matricula->id))->with($this->monta_compact($matricula, 'edit', 'arquivos'));
     }
@@ -434,24 +447,16 @@ class MatriculaController extends Controller
         $disciplinas = Disciplina::obterDisciplinasPossiveis($objeto->selecao);
         $nivel = (isset($extras['nivel']) ? Nivel::where('id', $extras['nivel'])->first()->nome : '');
         $objeto->tiposarquivo = TipoArquivo::obterTiposArquivoDaSelecao('Matricula', ($objeto->selecao->exigeNivel() ? collect([['nome' => $nivel]]) : collect()), $objeto->selecao)
-            ->filter(function ($tipoarquivo) use ($matricula) { return (!str_starts_with($tipoarquivo->nome, 'Boleto(s) de Pagamento')) || $matricula->selecao->tem_taxa; })
-            ->sortBy(function ($tipoarquivo) { return str_starts_with($tipoarquivo->nome, 'Boleto(s) de Pagamento') ? 1 : 0; });
+            ->filter(function ($tipoarquivo) use ($matricula) { return (!str_starts_with($tipoarquivo->nome, 'Boleto Bancário') && !str_starts_with($tipoarquivo->nome, 'Pix')) || ($matricula->selecao->tem_taxa && !$matricula->selecao->fazInscricoes()); })
+            ->sortBy(function ($tipoarquivo) { return (str_starts_with($tipoarquivo->nome, 'Boleto Bancário') || str_starts_with($tipoarquivo->nome, 'Pix')) ? '1_' . $tipoarquivo->nome : '0_'; });
         $tiposarquivo_selecao = TipoArquivo::obterTiposArquivoPossiveis('Selecao', null, $objeto->selecao)
             ->filter(function ($tipoarquivo) use ($matricula) { return ($tipoarquivo->nome !== 'Normas para Isenção de Taxa') || $matricula->selecao->tem_taxa; });
-        $solicitacaoisencaotaxa_aprovada = SolicitacaoIsencaoTaxa::where('extras->cpf', $extras['cpf'] ?? null)
-                                                                 ->where('selecao_id', $objeto->selecao->id)
-                                                                 ->where('estado', 'LIKE', 'Aprovada%')->first();
-        $disciplinas_sem_boleto = [];
-        if ($matricula->selecao->exigeDisciplinas())
-            foreach ($objeto_disciplinas as $disciplina)
-                if ($matricula->arquivos->filter(fn($a) => ($a->pivot->tipo == 'Boleto(s) de Pagamento') && str_contains(strtolower($a->nome_original), strtolower($disciplina->sigla)))->count() == 0)
-                    $disciplinas_sem_boleto[] = $disciplina;
-        $matricula->disciplinas_sem_boleto = $disciplinas_sem_boleto;
-        $boleto_momento_envio = $matricula->selecao->vinculo->boleto_momento_envio;
+        $solicitacaoisencaotaxa_aprovada = SolicitacaoIsencaoTaxa::aprovada($extras['cpf'] ?? null, $objeto->selecao);
+        $cobranca_momento_envio = $matricula->selecao->vinculo->cobranca_momento_envio;
         foreach ($matricula->arquivos as $arquivo)
-            $arquivo->situacao = ($arquivo->pivot->tipo === 'Boleto(s) de Pagamento' ? $this->boletoService->situacaoBoleto($arquivo->id) : null);
+            $arquivo->situacao = (($arquivo->pivot->tipo === 'Boleto Bancário' || $arquivo->pivot->tipo === 'Pix') ? Str::lower($this->cobrancaService->situacaoCobranca($arquivo->id) ?? '') : null);
         $max_upload_size = config('selecoes.upload_max_filesize');
 
-        return compact('data', 'objeto', 'classe_nome', 'classe_nome_plural', 'form', 'modo', 'objeto_disciplinas', 'disciplinas', 'nivel', 'tiposarquivo_selecao', 'solicitacaoisencaotaxa_aprovada', 'boleto_momento_envio', 'max_upload_size', 'scroll');
+        return compact('data', 'objeto', 'classe_nome', 'classe_nome_plural', 'form', 'modo', 'objeto_disciplinas', 'disciplinas', 'nivel', 'tiposarquivo_selecao', 'solicitacaoisencaotaxa_aprovada', 'cobranca_momento_envio', 'max_upload_size', 'scroll');
     }
 }

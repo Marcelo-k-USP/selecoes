@@ -36,12 +36,62 @@ class JSONForms
     protected static function JSON2Form($selecao, $template, $data, $perfil, $classe_nome)
     {
         // em $template, tenho todos os campos do formulário da classe em questão
+        // em $template_array, tenho todos os campos do formulário da classe em questão, mas com chaves numéricas (0, 1, 2, ...) ao invés de chaves alfanuméricas (nome, cpf, email, ...)
+        $template_array = array_values((array) $template);
 
         // no template de solicitações de isenção de taxa, não é gravado o campo de motivos de isenção de taxa, por ele ser preenchido dinamicamente abaixo
         // no template de inscrições, não é gravado o campo de linhas de pesquisa, por ele ser preenchido dinamicamente abaixo
         // no template de inscrições, não é gravado o campo de orientador, por ele ser preenchido dinamicamente abaixo
 
+        // prepara campo adicional de forma de pagamento, pois ele não fica no $template
+        $html_string_formapagamento = '';
+        if ($selecao->tem_taxa &&
+            (($classe_nome == 'Inscricao') || (($classe_nome == 'Matricula') && !$selecao->fazInscricoes())))    // a cobrança é realizada: 1) no fluxo de inscrição ou 2) no fluxo de matrícula, desde que não haja fluxo de inscrição
+            $html_string_formapagamento = '<div class="col-sm-3">' . PHP_EOL .
+                                            '<label class="col-form-label va-middle" for="extras[forma_pagamento]">Forma de Pagamento da <span style="white-space: nowrap;">Taxa&nbsp;<small class="text-required">(*)</small></span></label>' . PHP_EOL .
+                                          '</div>' . PHP_EOL .
+                                          '<div class="col-sm-9">' . PHP_EOL .
+                                            '<select class="form-control w-100" name="extras[forma_pagamento]" id="extras[forma_pagamento]" required>' . PHP_EOL .
+                                              '<option value="" disabled selected>Selecione...</option>' . PHP_EOL .
+                                              '<option value="Boleto"' . ((isset($data->forma_pagamento) && ($data->forma_pagamento == 'Boleto')) ? ' selected' : '') . '>Boleto Bancário</option>' . PHP_EOL .
+                                              '<option value="Pix"' . ((isset($data->forma_pagamento) && ($data->forma_pagamento == 'Pix')) ? ' selected' : '') . '>Pix</option>' . PHP_EOL .
+                                            '</select>' . PHP_EOL .
+                                          '</div>' . PHP_EOL .
+                                          '<script type="text/javascript">' . PHP_EOL .
+                                            'document.addEventListener("DOMContentLoaded", function () {' . PHP_EOL .
+                                              'function atualizaFormaPagamento() {' . PHP_EOL .
+                                                'if (!$(\'[name="extras[cpf]"]\').val()) {' . PHP_EOL .
+                                                  '$(\'[name="extras[forma_pagamento]"]\').closest(\'.form-group\').show();' . PHP_EOL .
+                                                  '$(\'[name="extras[forma_pagamento]"]\').prop(\'required\', true);' . PHP_EOL .
+                                                  'return;' . PHP_EOL .
+                                                '}' . PHP_EOL .
+                                                '$.get(\'' . route('solicitacoesisencaotaxa.aprovada', $selecao->id) . '\', {' . PHP_EOL .
+                                                  'cpf: $(\'[name="extras[cpf]"]\').val()' . PHP_EOL .
+                                                '}, function (resposta) {' . PHP_EOL .
+                                                  'if (resposta.solicitacaoisencaotaxa_aprovada) {' . PHP_EOL .
+                                                    '$(\'[name="extras[forma_pagamento]"]\').prop(\'selectedIndex\', 0);' . PHP_EOL .
+                                                    '$(\'[name="extras[forma_pagamento]"]\').prop(\'required\', false);' . PHP_EOL .
+                                                    '$(\'[name="extras[forma_pagamento]"]\').closest(\'.form-group\').hide();' . PHP_EOL .
+                                                  '} else {' . PHP_EOL .
+                                                    '$(\'[name="extras[forma_pagamento]"]\').closest(\'.form-group\').show();' . PHP_EOL .
+                                                    '$(\'[name="extras[forma_pagamento]"]\').prop(\'required\', true);' . PHP_EOL .
+                                                  '}' . PHP_EOL .
+                                                '});' . PHP_EOL .
+                                              '}' . PHP_EOL .
+                                              'atualizaFormaPagamento();' . PHP_EOL .
+                                              '$(\'[name="extras[cpf]"]\').data(\'cpf_anterior\', $(\'[name="extras[cpf]"]\').val());' . PHP_EOL .
+                                              '$(\'[name="extras[cpf]"]\').on(\'blur\', function () {' . PHP_EOL .
+                                                'if ($(this).val() !== $(this).data(\'cpf_anterior\')) {' . PHP_EOL .
+                                                  '$(this).data(\'cpf_anterior\', $(this).val());' . PHP_EOL .
+                                                  'atualizaFormaPagamento();' . PHP_EOL .
+                                                '}' . PHP_EOL .
+                                              '});' . PHP_EOL .
+                                            '});' . PHP_EOL .
+                                          '</script>' . PHP_EOL;
+        $forma_pagamento_inserida = false;
+
         $form = [];
+        $i = 0;
         foreach ($template as $key => $json) {
             $input = [];
             $type = $json->type;
@@ -261,10 +311,31 @@ class JSONForms
                 $input[] = new HtmlString($html_string);
             }
 
+            // fora do fluxo normal: inclui campo de forma de pagamento, pois ele não fica no $template
+            if (($html_string_formapagamento != '') && !$forma_pagamento_inserida) {
+                $campos_restantes_sao_checkboxes = true;
+                for ($j = $i; $j < count($template_array); $j++)
+                    if ($template_array[$j]->type !== 'checkbox') {
+                        $campos_restantes_sao_checkboxes = false;
+                        break;
+                    }
+                if ($campos_restantes_sao_checkboxes) {
+                    // insere a forma de pagamento antes dos checkboxes finais
+                    $form[] = [new HtmlString($html_string_formapagamento)];
+                    $forma_pagamento_inserida = true;
+                }
+            }
+
             // fluxo normal: inclui o campo propriamente dito, desde que "can for igual ao perfil" ou "se não houver can"
             if (($perfil && isset($json->can) && $json->can == $perfil) || (!$perfil && !isset($json->can)))
                 $form[] = $input;
+
+            $i++;
         }
+
+        // insere a forma de pagamento no caso em que o formulário não tinha checkboxes ao final (ou seja, não conseguiu inserir antes de chegar aqui)
+        if (($html_string_formapagamento != '') && !$forma_pagamento_inserida)
+            $form[] = [new HtmlString($html_string_formapagamento)];
 
         return $form;
     }

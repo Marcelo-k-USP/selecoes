@@ -125,13 +125,13 @@
 
       $('#permite_taxa').change(function() {
         if (!$(this).is(':checked')) {
-          $('#boleto_codigo_fonte_recurso').val('').closest('.form-group.row').hide();
-          $('#boleto_estrutura_hierarquica').val('').closest('.form-group.row').hide();
-          $('input[name="boleto_momento_envio"]').prop('checked', false).closest('.form-group.row').hide();
+          $('#cobranca_codigo_fonte_recurso').val('').closest('.form-group.row').hide();
+          $('#cobranca_estrutura_hierarquica').val('').closest('.form-group.row').hide();
+          $('input[name="cobranca_momento_envio"]').prop('checked', false).closest('.form-group.row').hide();
         } else {
-          $('#boleto_codigo_fonte_recurso').closest('.form-group.row').show();
-          $('#boleto_estrutura_hierarquica').closest('.form-group.row').show();
-          $('input[name="boleto_momento_envio"]').closest('.form-group.row').show();
+          $('#cobranca_codigo_fonte_recurso').closest('.form-group.row').show();
+          $('#cobranca_estrutura_hierarquica').closest('.form-group.row').show();
+          $('input[name="cobranca_momento_envio"]').closest('.form-group.row').show();
         }
       }).trigger('change');
     });

@@ -23,7 +23,7 @@
               <div class="col-sm-8">
                 <select class="form-control" name="id" id="id_campo1">
                   @foreach ($tiposarquivo as $tipoarquivo)
-                    @if (!str_starts_with($tipoarquivo->nome, 'Boleto(s) de Pagamento'))
+                    @if (!str_starts_with($tipoarquivo->nome, 'Boleto Bancário') && !str_starts_with($tipoarquivo->nome, 'Pix'))
                       <option value='{{ $tipoarquivo->id }}'>{{ $tipoarquivo->nome }}</option>
                     @endif
                   @endforeach

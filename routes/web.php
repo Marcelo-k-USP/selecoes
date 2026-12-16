@@ -47,6 +47,7 @@ Route::get('solicitacoesisencaotaxa/create/{selecao}', [SolicitacaoIsencaoTaxaCo
 Route::post('solicitacoesisencaotaxa/create', [SolicitacaoIsencaoTaxaController::class, 'store'])->name('solicitacoesisencaotaxa.store');
 Route::get('solicitacoesisencaotaxa/edit/{solicitacaoisencaotaxa}', [SolicitacaoIsencaoTaxaController::class, 'edit'])->name('solicitacoesisencaotaxa.edit');
 Route::put('solicitacoesisencaotaxa/edit/{solicitacaoisencaotaxa}', [SolicitacaoIsencaoTaxaController::class, 'update'])->name('solicitacoesisencaotaxa.update');
+Route::get('solicitacoesisencaotaxa/aprovada/{selecao}', [SolicitacaoIsencaoTaxaController::class, 'aprovada'])->name('solicitacoesisencaotaxa.aprovada');
 
 // INSCRIÇÕES
 Route::get('inscricoes', [InscricaoController::class, 'index'])->name('inscricoes.index');
@@ -56,8 +57,8 @@ Route::get('inscricoes/create/{selecao}', [InscricaoController::class, 'create']
 Route::post('inscricoes/create', [InscricaoController::class, 'store'])->name('inscricoes.store');
 Route::get('inscricoes/edit/{inscricao}', [InscricaoController::class, 'edit'])->name('inscricoes.edit');
 Route::put('inscricoes/edit/{inscricao}', [InscricaoController::class, 'update'])->name('inscricoes.update');
-Route::post('inscricoes/geraboletos/{inscricao}', [InscricaoController::class, 'geraBoletos'])->name('inscricoes.geraboletos');
-Route::post('inscricoes/{inscricao}/enviaboleto/{arquivo}', [InscricaoController::class, 'enviaBoleto'])->name('inscricoes.enviaboleto');
+Route::post('inscricoes/geracobrancas/{inscricao}', [InscricaoController::class, 'geraCobrancas'])->name('inscricoes.geracobrancas');
+Route::post('inscricoes/{inscricao}/enviacobranca/{arquivo}', [InscricaoController::class, 'enviaCobranca'])->name('inscricoes.enviacobranca');
 
 // INSCRIÇÕES > DISCIPLINAS
 Route::post('inscricoes/{inscricao}/disciplinas', [InscricaoController::class, 'storeDisciplina']);
@@ -71,8 +72,8 @@ Route::get('matriculas/create/{selecao}', [MatriculaController::class, 'create']
 Route::post('matriculas/create', [MatriculaController::class, 'store'])->name('matriculas.store');
 Route::get('matriculas/edit/{matricula}', [MatriculaController::class, 'edit'])->name('matriculas.edit');
 Route::put('matriculas/edit/{matricula}', [MatriculaController::class, 'update'])->name('matriculas.update');
-Route::post('matriculas/geraboletos/{matricula}', [MatriculaController::class, 'geraBoletos'])->name('matriculas.geraboletos');
-Route::post('matriculas/{matricula}/enviaboleto/{arquivo}', [MatriculaController::class, 'enviaBoleto'])->name('matriculas.enviaboleto');
+Route::post('matriculas/geracobrancas/{matricula}', [MatriculaController::class, 'geraCobrancas'])->name('matriculas.geracobrancas');
+Route::post('matriculas/{matricula}/enviacobranca/{arquivo}', [MatriculaController::class, 'enviaCobranca'])->name('matriculas.enviacobranca');
 
 // MATRÍCULAS > DISCIPLINAS
 Route::post('matriculas/{matricula}/disciplinas', [MatriculaController::class, 'storeDisciplina']);

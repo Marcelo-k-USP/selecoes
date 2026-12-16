@@ -6,6 +6,7 @@ use App\Models\Arquivo;
 use App\Models\TipoArquivo;
 use App\Utils\ClasseUtils;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -23,10 +24,10 @@ class BoletoService
         $boleto = new Boleto(config('selecoes.ws_boleto_usuario'), config('selecoes.ws_boleto_senha'));
         $data = array(
             'codigoUnidadeDespesa' => config('replicado.codundclg'),
-            'codigoFonteRecurso' => $objeto->selecao->vinculo->boleto_codigo_fonte_recurso,
-            'estruturaHierarquica' => $objeto->selecao->vinculo->boleto_estrutura_hierarquica,
+            'codigoFonteRecurso' => $objeto->selecao->vinculo->cobranca_codigo_fonte_recurso,
+            'estruturaHierarquica' => $objeto->selecao->vinculo->cobranca_estrutura_hierarquica,
             'dataVencimentoBoleto' => ($objeto->selecao->fluxo_continuo ? addWorkingDays(now(), $objeto->selecao->boleto_offset_vencimento) : $objeto->selecao->boleto_data_vencimento),
-            'valorDocumento' => $objeto->selecao->boleto_valor,
+            'valorDocumento' => $objeto->selecao->cobranca_valor,
             'tipoSacado' => 'PF',
             'cpfCnpj' => $cpf,
             'nomeSacado' => $extras['nome'],
@@ -50,10 +51,10 @@ class BoletoService
                 // recupera o arquivo PDF do boleto (PDF no formato binário codificado para Base64)
                 $obter = $boleto->obter($id);
 
-                // marca que o boleto foi gerado
-                $objeto->boletoFoiGerado = true;
+                // marca que a cobrança foi gerada
+                $objeto->cobrancaFoiGerada = true;
 
-                // grava o boleto como um dos arquivos da inscrição, para o candidato poder acessar no site
+                // grava o boleto como um dos arquivos da inscrição/matrícula, para o candidato poder acessar no site
                 $arquivo_caminho = './arquivos/' . $objeto->created_at->year . '/' . uniqid() . Str::random(27) . '.pdf';
                 $arquivo_conteudo = base64_decode($obter['value']);
                 Storage::put($arquivo_caminho, $arquivo_conteudo);
@@ -64,11 +65,11 @@ class BoletoService
                 $arquivo->nome_original = ClasseUtils::obterClasseNomeAbreviada($classe_nome) . $objeto->id . '_Boleto_' . (is_null($disciplina_sigla) ? '' : strtoupper($disciplina_sigla) . '_') . formatarDataHoraAtualComMilissegundos() . '.pdf';
                 $arquivo->caminho = $arquivo_caminho;
                 $arquivo->mimeType = 'application/pdf';
-                $arquivo->tipoarquivo_id = TipoArquivo::where('classe_nome', ClasseUtils::obterClasseNomePluralAcentuado($classe_nome))->where('nome', 'Boleto(s) de Pagamento')->first()->id;
+                $arquivo->tipoarquivo_id = TipoArquivo::where('classe_nome', ClasseUtils::obterClasseNomePluralAcentuado($classe_nome))->where('nome', 'Boleto Bancário')->first()->id;
                 $arquivo->extras = json_encode(['boleto' => ['id' => $id]]);
                 $arquivo->save();
                 $arquivo->{ ClasseUtils::obterClasseNomePlural($classe_nome) }()->attach($objeto->id, [
-                    'tipo' => 'Boleto(s) de Pagamento',
+                    'tipo' => 'Boleto Bancário',
                     'disciplina' => $disciplina_sigla
                 ]);
 

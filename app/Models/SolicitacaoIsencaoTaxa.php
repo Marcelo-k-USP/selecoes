@@ -213,6 +213,24 @@ class SolicitacaoIsencaoTaxa extends Model
     }
 
     /**
+     * Retorna se o candidato com o CPF informado na seleção informada está isento de taxa
+     *
+     * @param  ?string             $cpf
+     * @param  \App\Models\Selecao $selecao
+     * @return bool
+     */
+    public static function aprovada(?string $cpf, Selecao $selecao)
+    {
+        if (empty($cpf))
+            return false;
+
+        return self::where('extras->cpf', $cpf)
+                   ->where('selecao_id', $selecao->id)
+                   ->where('estado', 'LIKE', 'Aprovada%')
+                   ->exists();
+    }
+
+    /**
      * Mostra as pessoas que têm vínculo com a solicitação de isenção de taxa
      *
      * Se informado $pivot, retorna somente o primeiro usuário, senão retorna a lista completa

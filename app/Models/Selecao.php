@@ -696,8 +696,7 @@ class Selecao extends Model
         'matriculas_datahora_fim',
         'boleto_data_vencimento',
         'boleto_offset_vencimento',
-        'boleto_valor',
-        'boleto_texto',
+        'cobranca_valor',
         'email_inscricaoaprovacao_texto',
         'email_inscricaorejeicao_texto',
         'email_matriculaaprovacao_texto',
@@ -797,13 +796,9 @@ class Selecao extends Model
             'type' => 'integer',
         ],
         [
-            'name' => 'boleto_valor',
-            'label' => 'Valor do Boleto (R$)',
+            'name' => 'cobranca_valor',
+            'label' => 'Valor da Cobrança (R$)',
             'type' => 'number',
-        ],
-        [
-            'name' => 'boleto_texto',
-            'label' => 'Eventuais Informações Adicionais no Boleto',
         ],
         [
             'name' => 'email_inscricaoaprovacao_texto',
