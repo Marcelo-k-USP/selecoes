@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2162a4c5850fc4f50ce58899d1843077",
+    "content-hash": "a3b81be2fe5177c7ff433e63c57c7766",
     "packages": [
         {
             "name": "barryvdh/laravel-dompdf",
@@ -8123,16 +8123,16 @@
         },
         {
             "name": "uspdev/boleto",
-            "version": "1.0.10",
+            "version": "1.0.11",
             "source": {
                 "type": "git",
                 "url": "https://github.com/uspdev/boleto.git",
-                "reference": "995de5b2f310b8401bd6efdd1975620cdffbe5ab"
+                "reference": "1443ea73cd2b1579f4c0964a3ec2a5f874dae8d0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/uspdev/boleto/zipball/995de5b2f310b8401bd6efdd1975620cdffbe5ab",
-                "reference": "995de5b2f310b8401bd6efdd1975620cdffbe5ab",
+                "url": "https://api.github.com/repos/uspdev/boleto/zipball/1443ea73cd2b1579f4c0964a3ec2a5f874dae8d0",
+                "reference": "1443ea73cd2b1579f4c0964a3ec2a5f874dae8d0",
                 "shasum": ""
             },
             "require": {
@@ -8159,9 +8159,9 @@
             "homepage": "https://github.com/uspdev/boleto",
             "support": {
                 "issues": "https://github.com/uspdev/boleto/issues",
-                "source": "https://github.com/uspdev/boleto/tree/1.0.10"
+                "source": "https://github.com/uspdev/boleto/tree/1.0.11"
             },
-            "time": "2026-11-25T10:27:47+00:00"
+            "time": "2026-12-17T11:10:18+00:00"
         },
         {
             "name": "uspdev/cache",
@@ -8508,16 +8508,16 @@
         },
         {
             "name": "uspdev/wspix",
-            "version": "1.1.2",
+            "version": "1.1.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/uspdev/wspix.git",
-                "reference": "43b1b39f97c484a0ce9517983987183193ce328f"
+                "reference": "d6cfe3b6d1ba45e7fbd7efeab5868810133d42e7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/uspdev/wspix/zipball/43b1b39f97c484a0ce9517983987183193ce328f",
-                "reference": "43b1b39f97c484a0ce9517983987183193ce328f",
+                "url": "https://api.github.com/repos/uspdev/wspix/zipball/d6cfe3b6d1ba45e7fbd7efeab5868810133d42e7",
+                "reference": "d6cfe3b6d1ba45e7fbd7efeab5868810133d42e7",
                 "shasum": ""
             },
             "require": {
@@ -8547,9 +8547,9 @@
             "homepage": "https://github.com/uspdev/wspix",
             "support": {
                 "issues": "https://github.com/uspdev/wspix/issues",
-                "source": "https://github.com/uspdev/wspix/tree/1.1.2"
+                "source": "https://github.com/uspdev/wspix/tree/1.1.3"
             },
-            "time": "2026-12-10T10:18:39+00:00"
+            "time": "2026-12-17T11:18:49+00:00"
         },
         {
             "name": "vlucas/phpdotenv",

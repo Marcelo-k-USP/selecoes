@@ -109,7 +109,7 @@ class BoletoService
         try {
             config('app.debug') && Log::info('Obtendo situação do boleto ' . $codigoIDBoleto . '...');
 
-            $situacao = $boleto->situacao($codigoIDBoleto);
+            $situacao = $boleto->situacao($codigoIDBoleto, config('selecoes.ws_boleto_situacao_timeout'));
             if ($situacao['status'])
                 switch ($situacao['value']['situacao']) {
                     case 'E':    // emitido

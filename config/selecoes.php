@@ -14,10 +14,12 @@ return [
     'ws_boleto_usuario' => env('WS_BOLETO_USUARIO'),
     'ws_boleto_senha' => env('WS_BOLETO_SENHA'),
     'ws_boleto_cancelar' => env('WS_BOLETO_CANCELAR', true),
+    'ws_boleto_situacao_timeout' => (int) env('WS_BOLETO_SITUACAO_TIMEOUT', 30),
 
     // WSPIX
     'ws_pix_usuario' => env('WS_PIX_USUARIO'),
     'ws_pix_senha' => env('WS_PIX_SENHA'),
+    'ws_pix_situacao_timeout' => (int) env('WS_PIX_SITUACAO_TIMEOUT', 30),
 
     // reCAPTCHA
     'recaptcha_site_key' => env('RECAPTCHA_SITE_KEY'),

@@ -98,7 +98,7 @@ class PixService
         try {
             config('app.debug') && Log::info('Obtendo situação do pix ' . $codigoIDPix . '...');
 
-            $situacao = $pix->situacao($codigoIDPix);
+            $situacao = $pix->situacao($codigoIDPix, config('selecoes.ws_pix_situacao_timeout'));
             if ($situacao['status'])
                 return $situacao['value']['situacao'];
             else {
